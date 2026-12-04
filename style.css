@@ -245,3 +245,29 @@ body.nr-reading.nr-top-open #nr-chapter-heading { visibility: hidden; }
 .nr-versions { display: none; }
 body.nr-reading #chat .nr-tools .nr-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
 body.nr-reading #chat .nr-versions button { min-height: 36px; padding: 6px 10px; color: var(--nr-ink); background: var(--nr-paper); border: 1px solid #b5a78e; border-radius: 4px; cursor: pointer; }
+
+/* Share one responsive measure across heading, chapter and pagination. */
+body.nr-reading { --nr-reading-width: min(100%, var(--sheldWidth, 900px)); }
+body.nr-reading #chat .mes.nr-active {
+    width: var(--nr-reading-width) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+}
+body.nr-reading #chat .mes.nr-active .mes_block,
+body.nr-reading #chat .mes.nr-active .nr-viewport,
+body.nr-reading #chat .mes.nr-active .mes_text {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
+}
+body.nr-reading #nr-chapter-heading {
+    left: 50%; right: auto;
+    transform: translateX(-50%);
+    width: min(calc(100% - 48px), var(--sheldWidth, 900px));
+}
+@media(max-width: 600px) {
+    body.nr-reading { --nr-reading-width: 100%; }
+    body.nr-reading #nr-chapter-heading { width: calc(100% - 48px); }
+}
