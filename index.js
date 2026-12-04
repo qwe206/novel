@@ -4,6 +4,7 @@
         const chat = document.querySelector('#chat');
         if (!chat || document.querySelector('#nr-toggle')) return;
         let enabled = false, active = null, page = 0, frame = 0;
+        let turning = null;
         const body = document.body;
         const messages = () => [...chat.querySelectorAll('.mes[mesid]')];
         function button(id, label, action, parent = body) {
@@ -16,21 +17,23 @@
         const top = button('nr-top', '⌄', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '写下后续 · ⌃', () => bar('bottom'));
-        const prev = button('nr-prev', '‹', () => turn(-1));
+        const prev = button('nr-prev', '', () => turn(-1));
         prev.setAttribute('aria-label', '上一页');
-        const next = button('nr-next', '›', () => turn(1));
+        const next = button('nr-next', '', () => turn(1));
         next.setAttribute('aria-label', '下一页');
         const footer = document.createElement('div');
         footer.id = 'nr-footer'; footer.className = 'nr-ui'; body.append(footer);
-        const chapters = document.createElement('select');
-        chapters.setAttribute('aria-label', '选择章节'); footer.append(chapters);
+        const chapters = document.createElement('span');
+        footer.append(chapters);
         const counter = document.createElement('span'); footer.append(counter);
-        chapters.addEventListener('change', () => select(messages()[Number(chapters.value)]));
         function bar(which) {
+            cancelTurn();
             const open = body.classList.toggle(`nr-${which}-open`);
             (which === 'top' ? top : bottom).setAttribute('aria-expanded', String(open));
+            schedule();
         }
         function setEnabled(value) {
+            cancelTurn();
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
             toggle.textContent = value ? '退出阅读' : '书 · 阅读';
@@ -42,36 +45,99 @@
             active?.classList.remove('nr-active', 'nr-tools');
             active = el; page = 0;
             active?.classList.add('nr-active');
-            if (last) page = pages() - 1;
+            if (last) {
+                layout();
+                page = pages() - 1;
+            }
             layout();
         }
         function viewport() { return active?.querySelector('.nr-viewport'); }
         function pages() {
             const v = viewport();
-            return v ? Math.max(1, Math.round((v.scrollWidth + 40) / (v.clientWidth + 40))) : 1;
+            return v ? Math.max(1, Math.ceil((v.scrollWidth + 39) / (v.clientWidth + 40))) : 1;
         }
         function layout() {
             if (!enabled) return;
             const v = viewport();
+            const toolsOpen = active?.classList.contains('nr-tools');
+            const composer = document.querySelector('#send_form');
+            const reserve = body.classList.contains('nr-bottom-open') && composer ? composer.getBoundingClientRect().height + 16 : 0;
+            chat.style.setProperty('--nr-composer-space', `${reserve}px`);
             if (v) {
                 v.style.setProperty('--nr-width', `${v.clientWidth}px`);
-                page = Math.max(0, Math.min(page, pages() - 1));
-                v.scrollLeft = page * (v.clientWidth + 40);
+                if (!toolsOpen) {
+                    page = Math.max(0, Math.min(page, pages() - 1));
+                    v.scrollLeft = page * (v.clientWidth + 40);
+                }
             }
             const list = messages(), i = list.indexOf(active);
-            chapters.value = String(i);
-            counter.textContent = active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
-            prev.disabled = i <= 0 && page === 0;
-            next.disabled = !active || (i === list.length - 1 && page >= pages() - 1);
+            chapters.textContent = active ? `第 ${Number(active.getAttribute('mesid')) + 1} 章` : '';
+            counter.textContent = toolsOpen ? '消息操作 · 收起后继续阅读' : active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
+            prev.disabled = toolsOpen || (i <= 0 && page === 0);
+            next.disabled = toolsOpen || !active || (i === list.length - 1 && page >= pages() - 1);
+        }
+        function cancelTurn() {
+            if (!turning) return;
+            const current = turning; turning = null;
+            current.animation?.cancel(); current.layer.remove();
+        }
+        function paperSnapshot() {
+            const source = viewport();
+            if (!source) return null;
+            const rect = source.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            const layer = document.createElement('div');
+            layer.className = 'nr-turn-layer'; layer.inert = true;
+            layer.setAttribute('aria-hidden', 'true');
+            Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+            const leaf = document.createElement('div'); leaf.className = 'nr-paper-leaf';
+            const copy = source.cloneNode(true);
+            // Freeze the actual rendered typography, including user theme overrides.
+            const originals = [source, ...source.querySelectorAll('*')];
+            const copies = [copy, ...copy.querySelectorAll('*')];
+            originals.forEach((original, index) => {
+                const clone = copies[index], computed = getComputedStyle(original);
+                clone.removeAttribute('id');
+                for (const attribute of [...clone.attributes]) {
+                    if (attribute.name.startsWith('on')) clone.removeAttribute(attribute.name);
+                }
+                for (const property of ['display', 'box-sizing', 'width', 'height', 'margin', 'padding', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'color', 'background-color', 'text-align', 'text-indent', 'text-decoration', 'white-space', 'overflow-wrap', 'word-break', 'column-width', 'column-gap', 'column-fill', 'break-inside', 'border', 'list-style-type']) {
+                    clone.style.setProperty(property, computed.getPropertyValue(property), 'important');
+                }
+            });
+            copy.querySelectorAll('script,iframe,video,audio,object,embed').forEach(el => el.remove());
+            copy.style.setProperty('overflow', 'hidden', 'important');
+            leaf.append(copy); layer.append(leaf); body.append(layer);
+            copy.scrollLeft = source.scrollLeft;
+            return { layer, leaf };
         }
         function turn(direction) {
-            if (!enabled || active?.querySelector('textarea')) return;
+            if (!enabled || turning || active?.querySelector('textarea')) return;
             if (active?.classList.contains('nr-tools')) return;
+            if (body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')) {
+                body.classList.remove('nr-top-open', 'nr-bottom-open'); layout(); return;
+            }
+            const list = messages();
+            const sameChapter = page + direction >= 0 && page + direction < pages();
+            if (!sameChapter && !list[list.indexOf(active) + direction]) return;
+            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const before = !reduce && direction > 0 ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {
-                const list = messages(), target = list[list.indexOf(active) + direction];
+                const target = list[list.indexOf(active) + direction];
                 if (target) select(target, direction < 0);
             }
+            const snapshot = before || (!reduce ? paperSnapshot() : null);
+            if (!snapshot) return;
+            const flat = { transform: 'rotateY(0deg) skewY(0deg)', filter: 'brightness(1)', boxShadow: '0 0 0 rgba(40,28,12,0)' };
+            const folded = { transform: 'rotateY(-89.5deg) skewY(-3deg)', filter: 'brightness(.86)', boxShadow: '24px 10px 28px rgba(40,28,12,.18)' };
+            const animation = snapshot.leaf.animate(direction > 0 ? [flat, folded] : [folded, flat], {
+                duration: 520, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both',
+            });
+            const current = { ...snapshot, animation }; turning = current;
+            animation.finished.catch(() => {}).finally(() => {
+                current.layer.remove(); if (turning === current) turning = null;
+            });
         }
         function sync() {
             frame = 0;
@@ -88,26 +154,23 @@
                     b.className = 'nr-tools-toggle'; b.textContent = '···';
                     b.setAttribute('aria-label', '本章信息与消息操作'); b.setAttribute('aria-expanded', 'false');
                     b.addEventListener('click', () => {
+                        cancelTurn();
+                        if (mes.classList.contains('nr-tools') && mes.querySelector('textarea')) return;
                         b.setAttribute('aria-expanded', String(mes.classList.toggle('nr-tools')));
                         requestAnimationFrame(layout);
                     });
                     mes.prepend(b);
                 }
             }
-            const signature = list.map(m => m.getAttribute('mesid')).join(',');
-            if (chapters.dataset.signature !== signature) {
-                chapters.replaceChildren(...list.map((m, i) => {
-                    const option = document.createElement('option'); option.value = String(i);
-                    option.textContent = `第 ${Number(m.getAttribute('mesid')) + 1} 章`; return option;
-                }));
-                chapters.dataset.signature = signature;
-            }
             if (!list.includes(active)) select(list[0] || null);
-            else layout();
+            else { active.classList.add('nr-active'); layout(); }
         }
         const schedule = () => { if (enabled && !frame) frame = requestAnimationFrame(sync); };
         new MutationObserver(schedule).observe(chat, { childList: true, subtree: true, characterData: true });
         new ResizeObserver(schedule).observe(chat);
+        const composer = document.querySelector('#send_form');
+        if (composer) new ResizeObserver(schedule).observe(composer);
+        window.addEventListener('resize', () => { cancelTurn(); schedule(); });
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
         document.addEventListener('keydown', event => {
@@ -119,8 +182,17 @@
             }
         });
         chat.addEventListener('click', event => {
-            if (!enabled || !event.target.closest('.mes_text') || event.target.closest('a,button,input,textarea,summary') || window.getSelection()?.toString()) return;
+            if (!enabled || active?.classList.contains('nr-tools') || event.target.closest('a,button,input,textarea,summary,select,video,audio,iframe,[contenteditable="true"]') || window.getSelection()?.toString()) return;
+            const barsOpen = body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open');
             body.classList.remove('nr-top-open', 'nr-bottom-open');
+            top.setAttribute('aria-expanded', 'false');
+            bottom.setAttribute('aria-expanded', 'false');
+            schedule();
+            if (barsOpen) return;
+            const rect = chat.getBoundingClientRect();
+            const fraction = (event.clientX - rect.left) / rect.width;
+            if (fraction < .35) turn(-1);
+            else if (fraction > .65) turn(1);
         });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });

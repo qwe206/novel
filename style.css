@@ -40,3 +40,46 @@ body.nr-reading { --nr-paper: #f3eddf; --nr-ink: #39362f; }
 .nr-reading #nr-footer select { width: auto; max-width: 160px; margin: 0; padding: 4px; background: transparent; color: #756650; border: 0; font: inherit; }
 .nr-reading button:focus-visible { outline: 2px solid #9a6c42; outline-offset: 2px; }
 @media(max-width: 600px) { .nr-reading #chat { padding: 64px 38px 85px !important; } #nr-toggle { font-size: 11px; right: 6px; bottom: 6px; } }
+
+/* The reading page owns its geometry; ST themes must not resize its columns. */
+body.nr-reading #sheld { display: block !important; box-sizing: border-box !important; transform: none !important; padding: 0 !important; border: 0 !important; }
+body.nr-reading #chat { position: absolute !important; inset: 0 !important; display: block !important; box-sizing: border-box !important; margin: 0 !important; min-height: 0 !important; width: 100% !important; padding: 64px max(44px, calc((100vw - 780px) / 2)) calc(96px + var(--nr-composer-space, 0px)) !important; }
+body.nr-reading #chat .mes.nr-active { box-sizing: border-box !important; height: 100% !important; min-height: 0 !important; max-height: none !important; flex: none !important; }
+body.nr-reading #chat .mes.nr-active .mes_block { display: block !important; height: 100% !important; min-width: 0 !important; box-sizing: border-box !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body.nr-reading #chat .nr-viewport { height: 100% !important; min-height: 0 !important; box-sizing: border-box !important; }
+body.nr-reading #chat .mes_text { display: block !important; min-height: 0 !important; max-height: none !important; box-sizing: border-box !important; background: transparent !important; border: 0 !important; box-shadow: none !important; column-count: auto !important; column-width: var(--nr-width) !important; column-gap: 40px !important; column-fill: auto !important; overflow: visible !important; }
+body.nr-reading #chat .mes_text::before, body.nr-reading #chat .mes_text::after,
+body.nr-reading #chat .mes_block::before, body.nr-reading #chat .mes_block::after,
+body.nr-reading #chat .mes::before, body.nr-reading #chat .mes::after { display: none !important; }
+body.nr-reading #chat .mes:not(.nr-tools) .ch_name,
+body.nr-reading #chat .mes:not(.nr-tools) .mesAvatarWrapper { display: none !important; }
+body.nr-reading #chat .nr-tools { overflow: auto !important; padding: 0 12px 16px !important; scrollbar-width: thin; scrollbar-color: #b5a78e transparent; }
+body.nr-reading #chat .nr-tools .mes_block,
+body.nr-reading #chat .nr-tools .nr-viewport,
+body.nr-reading #chat .nr-tools .mes_text { height: auto !important; column-width: auto !important; }
+body.nr-reading:not(.nr-top-open) #top-bar,
+body.nr-reading:not(.nr-top-open) #top-settings-holder,
+body.nr-reading:not(.nr-top-open) #chat > :not(.mes),
+body.nr-reading:not(.nr-top-open) #sheld > :not(#chat):not(#form_sheld):not(#send_form) { visibility: hidden !important; pointer-events: none !important; }
+body.nr-reading:not(.nr-bottom-open) #form_sheld,
+body.nr-reading:not(.nr-bottom-open) #send_form { display: none !important; }
+body.nr-reading.nr-bottom-open #form_sheld { display: block !important; position: static !important; }
+body.nr-reading.nr-bottom-open #send_form { position: fixed !important; box-sizing: border-box !important; bottom: 88px !important; left: max(20px, calc((100vw - 900px) / 2)) !important; width: min(900px, calc(100vw - 40px)) !important; margin: 0 !important; max-height: 40dvh !important; overflow-y: auto; }
+body.nr-reading #nr-footer { bottom: 48px; max-width: calc(100vw - 32px); gap: 12px; color: #65563f; }
+body.nr-reading #nr-footer select { max-width: 110px; }
+body.nr-reading #nr-top { height: 44px; }
+body.nr-reading #nr-bottom { height: 44px; color: #65563f; }
+body.nr-reading #nr-toggle { bottom: 4px; min-height: 40px; }
+body.nr-reading .nr-tools-toggle { min-height: 44px; top: -48px; }
+body.nr-reading .mes_text ::selection { background: #ddc8a2; color: #302a20; }
+/* Invisible edge targets keep keyboard access; text-area taps are delegated. */
+body.nr-reading #nr-prev, body.nr-reading #nr-next { width: 32px; outline-offset: -3px; }
+body.nr-reading #nr-footer { pointer-events: none; font-variant-numeric: tabular-nums; }
+.nr-turn-layer { position: fixed; z-index: 80; pointer-events: none; perspective: 1800px; perspective-origin: 50% 45%; }
+.nr-paper-leaf { position: relative; width: 100%; height: 100%; background: #f3eddf; transform-origin: left center; backface-visibility: hidden; will-change: transform; }
+.nr-paper-leaf::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 58%, #8e775914 81%, #fff9ec66 93%, #8e775930 100%); }
+@media(max-width: 600px) {
+    body.nr-reading #chat { padding: 56px 36px calc(96px + var(--nr-composer-space, 0px)) !important; }
+    body.nr-reading #nr-footer { font-size: 11px; }
+    body.nr-reading #chat .mes_text { font-size: 18px !important; line-height: 1.85 !important; }
+}
