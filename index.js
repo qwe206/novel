@@ -61,7 +61,7 @@
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
             const composer = document.querySelector('#send_form');
-            const reserve = body.classList.contains('nr-bottom-open') && composer ? composer.getBoundingClientRect().height + 16 : 0;
+            const reserve = 0;
             chat.style.setProperty('--nr-composer-space', `${reserve}px`);
             if (v) {
                 v.style.setProperty('--nr-width', `${v.clientWidth}px`);
@@ -190,6 +190,9 @@
             schedule();
             if (barsOpen) return;
             const rect = chat.getBoundingClientRect();
+            const vertical = (event.clientY - rect.top) / rect.height;
+            if (vertical < .12) { bar('top'); return; }
+            if (vertical > .88) { bar('bottom'); return; }
             const fraction = (event.clientX - rect.left) / rect.width;
             if (fraction < .35) turn(-1);
             else if (fraction > .65) turn(1);

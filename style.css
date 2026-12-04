@@ -78,8 +78,105 @@ body.nr-reading #nr-footer { pointer-events: none; font-variant-numeric: tabular
 .nr-turn-layer { position: fixed; z-index: 80; pointer-events: none; perspective: 1800px; perspective-origin: 50% 45%; }
 .nr-paper-leaf { position: relative; width: 100%; height: 100%; background: #f3eddf; transform-origin: left center; backface-visibility: hidden; will-change: transform; }
 .nr-paper-leaf::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 58%, #8e775914 81%, #fff9ec66 93%, #8e775930 100%); }
+/* Reading owns the whole screen. Controls appear over the paper on demand. */
+body.nr-reading #chat { padding: max(24px, env(safe-area-inset-top)) max(36px, calc((100vw - 780px) / 2)) max(24px, env(safe-area-inset-bottom)) !important; }
+body.nr-reading #nr-top, body.nr-reading #nr-bottom { display: none !important; }
+body.nr-reading:not(.nr-top-open):not(.nr-bottom-open) #nr-toggle,
+body.nr-reading:not(.nr-top-open):not(.nr-bottom-open) #nr-footer { display: none !important; }
+body.nr-reading #chat .nr-tools-toggle { display: none !important; }
+body.nr-reading.nr-top-open #chat .nr-tools-toggle,
+body.nr-reading #chat .nr-tools .nr-tools-toggle { display: block !important; position: fixed; top: 52px; right: 24px; background: var(--nr-paper); z-index: 110; }
+body.nr-reading #nr-prev, body.nr-reading #nr-next { top: 12%; height: 76%; }
+body.nr-reading #nr-footer { background: var(--nr-paper); padding: 8px 12px; }
+@media(max-width: 600px) {
+    body.nr-reading #chat { padding: max(20px, env(safe-area-inset-top)) 28px max(20px, env(safe-area-inset-bottom)) !important; }
+}
 @media(max-width: 600px) {
     body.nr-reading #chat { padding: 56px 36px calc(96px + var(--nr-composer-space, 0px)) !important; }
     body.nr-reading #nr-footer { font-size: 11px; }
     body.nr-reading #chat .mes_text { font-size: 18px !important; line-height: 1.85 !important; }
+}
+@media(max-width:600px){body.nr-reading #chat{padding:max(20px, env(safe-area-inset-top)) 28px max(20px, env(safe-area-inset-bottom)) !important;}}
+
+/* Keep native edit controls inside the chapter at every viewport width. */
+body.nr-reading #chat .nr-tools .ch_name {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+}
+body.nr-reading #chat .nr-tools .ch_name > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    overflow-wrap: anywhere;
+}
+body.nr-reading #chat .nr-tools .mes_edit_buttons,
+body.nr-reading #chat .nr-tools .mes_buttons {
+    position: static !important;
+    float: none !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 8px;
+    white-space: normal !important;
+}
+body.nr-reading #chat .nr-tools .mes_edit_buttons > * {
+    flex: 0 0 auto !important;
+    min-width: 36px;
+    min-height: 36px;
+    margin: 0 !important;
+}
+body.nr-reading #chat .nr-tools .nr-tools-toggle {
+    position: sticky !important;
+    top: 0 !important;
+    right: auto !important;
+    margin: 0 0 12px auto !important;
+}
+body.nr-reading #chat .nr-tools textarea {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    max-height: 65dvh;
+    overflow: auto !important;
+    resize: vertical;
+}
+
+/* Native metadata often uses absolute offsets relative to the avatar.
+   Once the avatar is hidden, give those fields their own normal-flow row. */
+body.nr-reading #chat .nr-tools .mesAvatarWrapper {
+    position: static !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 8px 16px;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+}
+body.nr-reading #chat .nr-tools .mesAvatarWrapper > :not(.avatar) {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    float: none !important;
+    margin: 0 !important;
+    max-width: 100%;
+}
+body.nr-reading #chat .nr-tools .ch_name {
+    position: static !important;
+    transform: none !important;
+    margin: 0 0 20px !important;
+}
+body.nr-reading #chat .nr-tools .ch_name,
+body.nr-reading #chat .nr-tools .mesAvatarWrapper {
+    color: var(--SmartThemeBodyColor, var(--nr-ink));
+    background: var(--SmartThemeBlurTintColor, var(--nr-paper));
+    border-radius: 4px;
+    padding: 12px !important;
 }
