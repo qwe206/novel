@@ -5,6 +5,51 @@
         if (!chat || document.querySelector('#nr-toggle')) return;
         let enabled = false, active = null, page = 0, frame = 0;
         let turning = null;
+        let activeIndex = 0;
+        const versionIds = new WeakMap();
+        function syncVersions(mes) {
+            const context = window.SillyTavern?.getContext?.();
+            const message = context?.chat?.[Number(mes.getAttribute('mesid'))];
+            if (!message || message.is_user || message.is_system) {
+                mes.querySelector('.nr-versions')?.remove();
+                return;
+            }
+            const version = message.swipe_id ?? 0;
+            if (versionIds.has(mes) && versionIds.get(mes) !== version && mes === active) {
+                cancelTurn(); page = 0;
+            }
+            versionIds.set(mes, version);
+            let row = mes.querySelector('.nr-versions');
+            if (!row) {
+                row = document.createElement('div'); row.className = 'nr-versions';
+                const label = document.createElement('span'); label.className = 'nr-version-label';
+                row.append(label);
+                for (const [direction, caption] of [['left', '上一版本'], ['right', '下一版本 / 生成']]) {
+                    const control = document.createElement('button'); control.type = 'button';
+                    control.textContent = caption;
+                    control.dataset.direction = direction;
+                    control.addEventListener('click', event => {
+                        event.stopPropagation();
+                        const native = mes.querySelector('.swipe_' + direction);
+                        if (!native || mes.querySelector('textarea') || !native.getClientRects().length) return;
+                        cancelTurn(); page = 0;
+                        native.click(); schedule();
+                    });
+                    row.append(control);
+                }
+                mes.querySelector('.mes_block')?.prepend(row);
+            }
+            const label = row.querySelector('.nr-version-label');
+            const caption = `回复版本 ${version + 1} / ${Math.max(1, message.swipes?.length || 0)}`;
+            if (label.textContent !== caption) label.textContent = caption;
+            for (const control of row.querySelectorAll('button')) {
+                const native = mes.querySelector('.swipe_' + control.dataset.direction);
+                control.disabled = !!mes.querySelector('textarea') || !native || !native.getClientRects().length
+                    || getComputedStyle(native).visibility === 'hidden'
+                    || native.classList.contains('disabled')
+                    || (control.dataset.direction === 'left' && version === 0);
+            }
+        }
         const body = document.body;
         const messages = () => [...chat.querySelectorAll('.mes[mesid]')];
         function button(id, label, action, parent = body) {
@@ -26,6 +71,21 @@
         const chapters = document.createElement('span');
         footer.append(chapters);
         const counter = document.createElement('span'); footer.append(counter);
+        const chapterHeading = document.createElement('div');
+        chapterHeading.id = 'nr-chapter-heading';
+        chapterHeading.className = 'nr-ui';
+        body.append(chapterHeading);
+        function updateChapterHeading() {
+            if (!active) { chapterHeading.textContent = ''; return; }
+            const context = window.SillyTavern?.getContext?.();
+            const character = context?.characters?.[context.characterId];
+            const cardName = character?.name || character?.data?.name || context?.name2
+                || messages().find(message => message.getAttribute('is_user') !== 'true')?.getAttribute('ch_name')
+                || active.getAttribute('ch_name') || '';
+            const floor = active.getAttribute('mesid');
+            chapterHeading.textContent = `${floor} ${cardName}`.trim();
+            chapterHeading.title = chapterHeading.textContent;
+        }
         function bar(which) {
             cancelTurn();
             const open = body.classList.toggle(`nr-${which}-open`);
@@ -39,7 +99,11 @@
             toggle.textContent = value ? '退出阅读' : '书 · 阅读';
             toggle.setAttribute('aria-pressed', String(value));
             if (value) sync();
-            else chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
+            else {
+                chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
+                chat.querySelectorAll('.nr-viewport').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
+                chat.querySelectorAll('.nr-tools-toggle').forEach(control => control.setAttribute('aria-expanded', 'false'));
+            }
         }
         function select(el, last = false) {
             active?.classList.remove('nr-active', 'nr-tools');
@@ -58,11 +122,15 @@
         }
         function layout() {
             if (!enabled) return;
+            updateChapterHeading();
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
             const composer = document.querySelector('#send_form');
             const reserve = 0;
             chat.style.setProperty('--nr-composer-space', `${reserve}px`);
+            const composerHeight = body.classList.contains('nr-bottom-open') && composer
+                ? composer.getBoundingClientRect().height : 0;
+            body.style.setProperty('--nr-composer-height', `${composerHeight}px`);
             if (v) {
                 v.style.setProperty('--nr-width', `${v.clientWidth}px`);
                 if (!toolsOpen) {
@@ -71,7 +139,8 @@
                 }
             }
             const list = messages(), i = list.indexOf(active);
-            chapters.textContent = active ? `第 ${Number(active.getAttribute('mesid')) + 1} 章` : '';
+            if (i >= 0) activeIndex = i;
+            chapters.textContent = active ? `第 ${active.getAttribute('mesid')} 章` : '';
             counter.textContent = toolsOpen ? '消息操作 · 收起后继续阅读' : active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
             prev.disabled = toolsOpen || (i <= 0 && page === 0);
             next.disabled = toolsOpen || !active || (i === list.length - 1 && page >= pages() - 1);
@@ -129,21 +198,40 @@
             }
             const snapshot = before || (!reduce ? paperSnapshot() : null);
             if (!snapshot) return;
-            const flat = { transform: 'rotateY(0deg) skewY(0deg)', filter: 'brightness(1)', boxShadow: '0 0 0 rgba(40,28,12,0)' };
-            const folded = { transform: 'rotateY(-89.5deg) skewY(-3deg)', filter: 'brightness(.86)', boxShadow: '24px 10px 28px rgba(40,28,12,.18)' };
-            const animation = snapshot.leaf.animate(direction > 0 ? [flat, folded] : [folded, flat], {
-                duration: 520, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both',
-            });
-            const current = { ...snapshot, animation }; turning = current;
-            animation.finished.catch(() => {}).finally(() => {
-                current.layer.remove(); if (turning === current) turning = null;
-            });
+            const width = snapshot.layer.getBoundingClientRect().width;
+            const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
+            snapshot.leaf.before(mask); mask.append(snapshot.leaf);
+            const fold = document.createElement('div'); fold.className = 'nr-curl-fold';
+            fold.innerHTML = '<div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
+            snapshot.layer.append(fold);
+            const flap = fold.firstElementChild;
+            let request = 0;
+            const current = { ...snapshot, animation: { cancel: () => cancelAnimationFrame(request) } };
+            turning = current;
+            const started = performance.now();
+            function render(now) {
+                const t = Math.min(1, (now - started) / 340);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const x = Math.round(width * (direction > 0 ? 1 - eased : eased));
+                const shift = x - width;
+                mask.style.transform = 'translate3d(' + shift + 'px,0,0)';
+                snapshot.leaf.style.transform = 'translate3d(' + (-shift) + 'px,0,0)';
+                const progress = 1 - x / width;
+                fold.style.opacity = progress <= .004 || progress >= .996 ? '0' : '1';
+                fold.style.transform = 'translate3d(' + x + 'px,0,0)';
+                const flapWidth = Math.min(width - x, Math.max(20, (width - x) * .36 + 14));
+                flap.style.transform = 'scaleX(' + flapWidth / 100 + ')';
+                if (t < 1) request = requestAnimationFrame(render);
+                else { current.layer.remove(); if (turning === current) turning = null; }
+            }
+            render(started);
         }
         function sync() {
             frame = 0;
             if (!enabled) return;
             const list = messages();
             for (const mes of list) {
+                syncVersions(mes);
                 const text = mes.querySelector('.mes_text');
                 if (text && !text.parentElement.classList.contains('nr-viewport')) {
                     const v = document.createElement('div'); v.className = 'nr-viewport';
@@ -157,15 +245,33 @@
                         cancelTurn();
                         if (mes.classList.contains('nr-tools') && mes.querySelector('textarea')) return;
                         b.setAttribute('aria-expanded', String(mes.classList.toggle('nr-tools')));
-                        requestAnimationFrame(layout);
+                        schedule();
                     });
                     mes.prepend(b);
                 }
             }
-            if (!list.includes(active)) select(list[0] || null);
+            if (!list.includes(active)) {
+                cancelTurn();
+                select(list[Math.min(activeIndex, list.length - 1)] || null);
+            }
             else { active.classList.add('nr-active'); layout(); }
         }
         const schedule = () => { if (enabled && !frame) frame = requestAnimationFrame(sync); };
+        const context = window.SillyTavern?.getContext?.();
+        for (const name of ['MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'CHAT_CHANGED']) {
+            const event = context?.eventTypes?.[name];
+            if (event) context.eventSource?.on(event, (messageId) => {
+                if (name === 'CHAT_CHANGED') {
+                    cancelTurn(); active?.classList.remove('nr-active', 'nr-tools');
+                    active = null; activeIndex = 0; page = 0;
+                    body.classList.remove('nr-top-open', 'nr-bottom-open');
+                } else if ((name === 'MESSAGE_SWIPED' || name === 'MESSAGE_UPDATED')
+                    && Number(active?.getAttribute('mesid')) === Number(messageId)) {
+                    cancelTurn(); page = 0;
+                }
+                schedule();
+            });
+        }
         new MutationObserver(schedule).observe(chat, { childList: true, subtree: true, characterData: true });
         new ResizeObserver(schedule).observe(chat);
         const composer = document.querySelector('#send_form');
@@ -201,3 +307,4 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
     else boot();
 })();
+
