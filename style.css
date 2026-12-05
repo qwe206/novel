@@ -59,8 +59,7 @@ body.nr-reading #chat .nr-tools .nr-viewport,
 body.nr-reading #chat .nr-tools .mes_text { height: auto !important; column-width: auto !important; }
 body.nr-reading:not(.nr-top-open) #top-bar,
 body.nr-reading:not(.nr-top-open) #top-settings-holder,
-body.nr-reading:not(.nr-top-open) #chat > :not(.mes),
-body.nr-reading:not(.nr-top-open) #sheld > :not(#chat):not(#form_sheld):not(#send_form):not(#nr-toggle) { visibility: hidden !important; pointer-events: none !important; }
+body.nr-reading:not(.nr-top-open) #chat > :not(.mes) { visibility: hidden !important; pointer-events: none !important; }
 body.nr-reading:not(.nr-bottom-open) #form_sheld,
 body.nr-reading:not(.nr-bottom-open) #send_form { display: none !important; }
 body.nr-reading.nr-bottom-open #form_sheld { display: block !important; position: static !important; }
@@ -551,10 +550,19 @@ body.nr-reading #nr-top, body.nr-reading #nr-bottom { display: block !important;
 body.nr-reading #nr-top { top: 0; }
 body.nr-reading #nr-bottom { bottom: 0; }
 body.nr-reading.nr-top-open #nr-top, body.nr-reading.nr-bottom-open #nr-bottom { display: none !important; }
-/* Complex formatted blocks retain their own layout in a scrollable chapter. */
-body.nr-reading #chat .nr-viewport.nr-rich-content { overflow-y: auto !important; overflow-x: auto !important; scrollbar-width: none; overscroll-behavior: contain; }
-body.nr-reading #chat .nr-rich-content::-webkit-scrollbar { display: none; }
-body.nr-reading #chat .nr-rich-content .mes_text { height: auto !important; min-height: 100% !important; columns: auto !important; column-width: auto !important; column-count: auto !important; overflow: visible !important; }
-body.nr-reading #chat .nr-rich-content .mes_text > :first-child { margin-top: 0; }
-body.nr-reading #chat .mes_text pre { max-width: 100%; overflow-wrap: anywhere; }
 body.nr-reading:not(.nr-bottom-open) #nr-footer { display: none !important; }
+
+/* Reserve a dedicated top touch strip above the chapter heading. */
+body.nr-reading #nr-top { top: 0 !important; height: calc(48px + env(safe-area-inset-top, 0px)) !important; z-index: 120 !important; }
+body.nr-reading #nr-bottom { height: calc(64px + env(safe-area-inset-bottom, 0px)) !important; z-index: 120 !important; }
+body.nr-reading #nr-chapter-heading { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
+body.nr-reading #chat .mes.nr-active > .nr-tools-toggle { top: calc(46px + env(safe-area-inset-top, 0px)) !important; display: grid !important; place-items: center; }
+body.nr-reading .nr-tools-toggle svg { display: block; width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+body.nr-reading #chat { padding-top: calc(90px + max(0px, var(--nr-top-space, 24px) - 24px) + env(safe-area-inset-top, 0px)) !important; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+body.nr-reading.nr-bottom-open #form_sheld { position: fixed !important; inset: auto 0 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; z-index: 130 !important; }
+body.nr-reading.nr-bottom-open #send_form { z-index: 131 !important; opacity: 1 !important; transform: none !important; }
+/* Styled text boxes may split across pages while keeping their colors and decoration. */
+body.nr-reading #chat .mes_text .nr-page-block { display: block !important; position: static !important; float: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: visible !important; break-inside: auto !important; break-before: auto !important; break-after: auto !important; white-space: normal; transform: none !important; }
+body.nr-reading #chat .mes_text pre.nr-page-block { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+body.nr-reading #chat .mes_text table.nr-page-block { display: table !important; width: 100% !important; table-layout: fixed; }
+body.nr-reading #chat .mes_text .nr-page-block p { break-inside: auto !important; }

@@ -252,6 +252,7 @@
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
                 chat.querySelectorAll('.nr-viewport').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
                 chat.querySelectorAll('.nr-versions').forEach(row => row.remove());
+                chat.querySelectorAll('.nr-page-block').forEach(el => el.classList.remove('nr-page-block'));
             }
         }
         function select(el, last = false) {
@@ -265,10 +266,8 @@
             layout();
         }
         function viewport() { return active?.querySelector('.nr-viewport'); }
-        function richStep(v) { return Math.max(1, v.clientHeight - 48); }
         function pages() {
             const v = viewport();
-            if (v?.classList.contains('nr-rich-content')) return Math.max(1, Math.ceil(Math.max(0, v.scrollHeight - v.clientHeight) / richStep(v)) + 1);
             return v ? Math.max(1, Math.ceil((v.scrollWidth + 39) / (v.clientWidth + 40))) : 1;
         }
         function layout() {
@@ -286,8 +285,7 @@
                 v.style.setProperty('--nr-width', `${v.clientWidth}px`);
                 if (!toolsOpen) {
                     page = Math.max(0, Math.min(page, pages() - 1));
-                    if (v.classList.contains('nr-rich-content')) v.scrollTop = page * richStep(v);
-                    else v.scrollLeft = page * (v.clientWidth + 40);
+                    v.scrollLeft = page * (v.clientWidth + 40);
                 }
             }
             const list = messages(), i = list.indexOf(active);
@@ -346,7 +344,7 @@
             const sameChapter = page + direction >= 0 && page + direction < pages();
             if (!sameChapter && !list[list.indexOf(active) + direction]) return;
             const mode = body.dataset.nrFlip || 'curl';
-            const reduce = viewport()?.classList.contains('nr-rich-content') || mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
             const before = !reduce && (direction > 0 || mode === 'slide' || mode === 'vertical') ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {
@@ -413,16 +411,15 @@
                 if (text && !text.parentElement.classList.contains('nr-viewport')) {
                     const v = document.createElement('div'); v.className = 'nr-viewport';
                     text.before(v); v.append(text);
-                    v.addEventListener('scroll', () => {
-                        if (active !== mes || !v.classList.contains('nr-rich-content')) return;
-                        page = Math.min(pages() - 1, Math.round(v.scrollTop / richStep(v)));
-                        counter.textContent = `${page + 1} / ${pages()} 页`;
-                    }, { passive: true });
                 }
-                text?.parentElement.classList.toggle('nr-rich-content', !!text.querySelector('div,table,pre,details,iframe,video,svg,figure'));
+                // Let styled text containers fragment into columns instead of clipping a tall flex/grid box.
+                for (const block of text?.querySelectorAll('div,section,article,blockquote,pre,table,details') || []) {
+                    block.classList.add('nr-page-block');
+                }
                 if (!mes.querySelector('.nr-tools-toggle')) {
                     const b = document.createElement('button'); b.type = 'button';
-                    b.className = 'nr-tools-toggle'; b.textContent = '···';
+                    b.className = 'nr-tools-toggle';
+                    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
                     b.setAttribute('aria-label', '查看计时、Token 数与思维链');
                     b.title = '查看计时、Token 数与思维链';
                     b.addEventListener('click', event => {
