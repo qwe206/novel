@@ -181,9 +181,11 @@
         function measureNativePanel() {
             if (enabled || !nativePanel) return;
             const rect = nativePanel.getBoundingClientRect();
-            if (!rect.width) return;
-            body.style.setProperty('--nr-native-width-ratio', String(rect.width / window.innerWidth));
-            body.style.setProperty('--nr-native-left-ratio', String(rect.left / window.innerWidth));
+            if (!rect.width || !window.innerWidth) return;
+            const widthRatio = Math.min(1, Math.max(0.25, rect.width / window.innerWidth));
+            const leftRatio = Math.max(0, Math.min(1 - widthRatio, rect.left / window.innerWidth));
+            body.style.setProperty('--nr-native-width-ratio', String(widthRatio));
+            body.style.setProperty('--nr-native-left-ratio', String(leftRatio));
         }
         const top = button('nr-top', '', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
@@ -194,8 +196,12 @@
         prev.setAttribute('aria-label', '上一页');
         const next = button('nr-next', '', () => turn(1));
         next.setAttribute('aria-label', '下一页');
+        const composerDock = document.createElement('div');
+        composerDock.id = 'nr-composer-dock';
         const footer = document.createElement('div');
-        footer.id = 'nr-footer'; footer.className = 'nr-ui'; body.append(footer);
+        footer.id = 'nr-footer'; footer.className = 'nr-ui';
+        composerDock.append(footer);
+        body.append(composerDock);
         const chapters = document.createElement('span');
         footer.append(chapters);
         const counter = document.createElement('span'); footer.append(counter);
@@ -250,9 +256,6 @@
             (which === 'top' ? top : bottom).setAttribute('aria-expanded', String(open));
             schedule();
         }
-        const composerDock = document.createElement('div');
-        composerDock.id = 'nr-composer-dock';
-        body.append(composerDock);
         let composerHome = null, composerForm = null;
         function mountComposer() {
             const form = document.querySelector('#send_form');
@@ -298,31 +301,57 @@
             const v = viewport();
             return v ? Math.max(1, Math.ceil((v.scrollWidth + 39) / (v.clientWidth + 40))) : 1;
         }
+        function placeFixed(el, left, topPos, width) {
+            if (width != null) el.style.setProperty('width', `${width}px`, 'important');
+            el.style.setProperty('left', `${left}px`, 'important');
+            el.style.setProperty('right', 'auto', 'important');
+            el.style.setProperty('top', `${topPos}px`, 'important');
+            el.style.setProperty('bottom', 'auto', 'important');
+            const actual = el.getBoundingClientRect();
+            if (actual.width || actual.height) {
+                const dx = actual.left - left, dy = actual.top - topPos;
+                if (Math.abs(dx) > 0.5) el.style.setProperty('left', `${left - dx}px`, 'important');
+                if (Math.abs(dy) > 0.5) el.style.setProperty('top', `${topPos - dy}px`, 'important');
+            }
+        }
         function positionControls() {
             if (!enabled) return;
             const vv = window.visualViewport;
+            const viewLeft = vv?.offsetLeft || 0;
             const viewTop = vv?.offsetTop || 0;
+            const viewWidth = vv?.width || innerWidth;
             const viewHeight = vv?.height || innerHeight;
-            const nativeBottom = Math.max(0, ...['#top-bar', '#top-settings-holder'].map(selector => {
-                const rect = document.querySelector(selector)?.getBoundingClientRect();
-                return rect && rect.height > 0 && rect.height < viewHeight * .45 ? rect.bottom : 0;
-            }));
-            const headerTop = Math.max(viewTop, nativeBottom) - chat.getBoundingClientRect().top;
-            chat.style.setProperty('--nr-header-start', `${headerTop}px`);
-            const panelLeft = innerWidth * Number(body.style.getPropertyValue('--nr-native-left-ratio') || 0);
-            const panelWidth = innerWidth * Number(body.style.getPropertyValue('--nr-native-width-ratio') || 1);
+            const mobile = innerWidth <= 768;
+            const rawWidthRatio = Number(body.style.getPropertyValue('--nr-native-width-ratio') || 1);
+            const rawLeftRatio = Number(body.style.getPropertyValue('--nr-native-left-ratio') || 0);
+            const panelWidth = mobile ? viewWidth : Math.min(viewWidth, Math.max(280, viewWidth * rawWidthRatio));
+            const panelLeft = mobile ? viewLeft : viewLeft + Math.max(0, Math.min(viewWidth - panelWidth, viewWidth * rawLeftRatio));
+            if (!body.classList.contains('nr-top-open')) {
+                const headerRect = readingHeader.getBoundingClientRect();
+                const infoRect = infoButton.getBoundingClientRect();
+                const stripHeight = Math.max(24, Math.min(48, Math.max(0, headerRect.top - viewTop)));
+                const overlapsInfo = viewTop + stripHeight > headerRect.top - 2 && infoRect.width > 0;
+                const stripWidth = overlapsInfo ? Math.max(80, infoRect.left - viewLeft - 8) : viewWidth;
+                top.style.setProperty('height', `${stripHeight}px`, 'important');
+                placeFixed(top, viewLeft, viewTop, stripWidth);
+            }
             // Never position the toggle from a hidden composer's zero-sized rectangle.
             const bottomEdge = viewTop + viewHeight - 16;
+            const bottomTop = Math.max(viewTop + 48, bottomEdge - 44);
+            const bottomLeft = Math.max(viewLeft + 8, Math.min(viewLeft + viewWidth - 60, panelLeft + panelWidth / 2 - 26));
             body.style.setProperty('--nr-visible-bottom', `${Math.max(0, innerHeight - viewTop - viewHeight)}px`);
-            bottom.style.setProperty('top', `${Math.max(viewTop + 48, bottomEdge - 44)}px`, 'important');
-            bottom.style.setProperty('bottom', 'auto', 'important');
-            bottom.style.setProperty('left', `${Math.max(8, Math.min(innerWidth - 60, panelLeft + panelWidth / 2 - 26))}px`, 'important');
+            placeFixed(bottom, bottomLeft, bottomTop, 52);
+            if (body.classList.contains('nr-bottom-open')) {
+                composerDock.style.setProperty('width', `${panelWidth}px`, 'important');
+                const dockHeight = composerDock.getBoundingClientRect().height;
+                const dockTop = Math.max(viewTop + 12, bottomTop - dockHeight - 8);
+                placeFixed(composerDock, panelLeft, dockTop, panelWidth);
+            }
         }
         function layout() {
             if (!enabled) return;
             if (body.classList.contains('nr-bottom-open')) mountComposer();
             else restoreComposer();
-            positionControls();
             updateChapterHeading();
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
@@ -349,6 +378,7 @@
             counter.textContent = toolsOpen ? '消息操作 · 收起后继续阅读' : active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
             prev.disabled = toolsOpen || (i <= 0 && page === 0);
             next.disabled = toolsOpen || !active || (i === list.length - 1 && page >= pages() - 1);
+            positionControls();
         }
         function cancelTurn() {
             if (!turning) return;
@@ -538,8 +568,8 @@
         }
         const schedule = () => { if (enabled && !frame) frame = requestAnimationFrame(sync); };
         if (nativePanel) new ResizeObserver(measureNativePanel).observe(nativePanel);
-        const topBarObserver = new ResizeObserver(schedule);
-        document.querySelectorAll('#top-bar, #top-settings-holder').forEach(element => topBarObserver.observe(element));
+        new ResizeObserver(schedule).observe(composerDock);
+        new MutationObserver(schedule).observe(body, { attributes: true, attributeFilter: ['class'] });
         const context = window.SillyTavern?.getContext?.();
         for (const name of ['MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'CHAT_CHANGED']) {
             const event = context?.eventTypes?.[name];

@@ -574,37 +574,152 @@ body.nr-reading.nr-bottom-open #nr-bottom svg { transform: rotate(180deg); }
 body.nr-reading #chat .nr-viewport { touch-action: pan-y; }
 body.nr-reading.nr-bottom-open #nr-bottom { display: grid !important; }
 
-/* Header is a normal-flow row inside the reading measure. */
+/* Header is a normal-flow row inside the reading measure, controlled by topSpace. */
 #nr-reading-header { display: none; }
-body.nr-reading #chat { display: grid !important; grid-template-rows: auto minmax(0, 1fr); row-gap: 12px; padding-top: var(--nr-header-start, 48px) !important; }
-body.nr-reading #chat > #nr-reading-header { display: flex !important; visibility: visible !important; pointer-events: auto !important; align-items: center; gap: 12px; width: var(--nr-reading-width, 100%); max-width: 100%; min-width: 0; margin: 0 auto; }
-body.nr-reading #chat #nr-reading-header #nr-chapter-heading { position: static !important; inset: auto !important; transform: none !important; width: auto !important; max-width: none !important; height: auto; flex: 1; min-width: 0; margin: 0; }
-#nr-header-info { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: var(--nr-ink); opacity: .55; cursor: pointer; }
+body.nr-reading #chat,
+body.nr-reading #chat:has(> #nr-reading-header) {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    row-gap: 8px !important;
+    padding-top: calc(var(--nr-top-space, 24px) + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(max(60px, var(--nr-bottom-space, 24px)) + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.nr-reading #chat > #nr-reading-header {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    align-items: center;
+    gap: 12px;
+    width: var(--nr-reading-width, 100%);
+    max-width: 100%;
+    min-width: 0;
+    min-height: 40px !important;
+    flex-shrink: 0 !important;
+    opacity: 1 !important;
+    margin: 0 auto;
+}
+body.nr-reading #chat #nr-reading-header #nr-chapter-heading {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+body.nr-reading #nr-header-info {
+    display: grid !important;
+    place-items: center !important;
+    visibility: visible !important;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nr-ink);
+    opacity: .55;
+    cursor: pointer;
+}
 #nr-header-info svg { width: 22px; height: 22px; fill: currentColor; }
-body.nr-reading #nr-bottom { visibility: visible !important; opacity: 1 !important; z-index: 2147483000 !important; min-height: 44px !important; transform: none !important; pointer-events: auto !important; }
+body.nr-reading #nr-top,
+body.nr-reading #nr-bottom {
+    position: fixed !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+body.nr-reading #nr-top { z-index: 2147482700 !important; }
+body.nr-reading.nr-top-open #top-bar,
+body.nr-reading.nr-top-open #top-settings-holder { z-index: 2147482800 !important; }
+body.nr-reading #nr-bottom {
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 2147483000 !important;
+    min-height: 44px !important;
+    transform: none !important;
+    pointer-events: auto !important;
+}
 body.nr-reading #nr-bottom svg { display: block !important; visibility: visible !important; width: 18px !important; height: 18px !important; }
+#nr-floating-settings { z-index: 2147482600; }
+body.nr-reading #extensionsMenu,
+body.nr-reading #extensionsMenuHolder { z-index: 2147483100 !important; }
 
-/* Move the original form outside mobile theme wrappers while the dock is open. */
-#nr-composer-dock { display: none; }
+/* Unified bottom dock positioned via visualViewport outside mobile theme wrappers. */
+#nr-composer-dock { display: none !important; }
 body.nr-reading.nr-bottom-open #nr-composer-dock {
-    display: block; position: fixed;
-    bottom: calc(var(--nr-visible-bottom, 0px) + 64px + env(safe-area-inset-bottom, 0px));
-    left: calc(100vw * var(--nr-native-left-ratio, 0));
-    width: min(100%, calc(100vw * var(--nr-native-width-ratio, 1)));
-    z-index: 2147482000; background: var(--nr-paper);
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    position: fixed !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 6px 0 8px !important;
+    max-height: calc(100dvh - 76px) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    z-index: 2147482500 !important;
+    background: var(--nr-paper, #f3eddf) !important;
+    color: var(--nr-ink, #39362f) !important;
+    border-top: 1px solid color-mix(in srgb, var(--nr-ink, #39362f) 16%, transparent) !important;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 8%) !important;
+}
+body.nr-reading.nr-bottom-open #nr-composer-dock > #nr-footer {
+    display: grid !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    width: calc(100% - 24px) !important;
+    max-width: calc(100% - 24px) !important;
+    margin: 0 auto !important;
+    padding: 4px 12px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
 }
 body.nr-reading.nr-bottom-open #nr-composer-dock > #send_form {
-    display: flex !important; position: relative !important; inset: auto !important;
-    width: 100% !important; max-width: none !important; height: auto !important;
-    min-height: 44px !important; visibility: visible !important; opacity: 1 !important;
-    pointer-events: auto !important; clip-path: none !important; content-visibility: visible !important;
+    display: flex !important;
+    position: relative !important;
+    inset: auto !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 44px !important;
+    max-height: 36dvh !important;
+    margin: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    clip-path: none !important;
+    content-visibility: visible !important;
+    overflow-y: auto !important;
 }
-body.nr-reading.nr-bottom-open #nr-composer-dock #send_textarea {
-    visibility: visible !important; opacity: 1 !important; min-width: 0 !important;
+body.nr-reading.nr-bottom-open #nr-composer-dock #nonQRFormItems {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 40px !important;
 }
-body.nr-reading #chat:has(> #nr-reading-header) {
-    padding-top: max(calc(44px + env(safe-area-inset-top, 0px)), calc(var(--nr-header-start, 0px) + max(8px, var(--nr-top-space, 24px)))) !important;
+body.nr-reading.nr-bottom-open #nr-composer-dock #send_textarea,
+body.nr-reading.nr-bottom-open #nr-composer-dock textarea {
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-width: 0 !important;
+    max-height: 28dvh !important;
 }
-body.nr-reading #nr-footer { bottom: calc(var(--nr-visible-bottom, 0px) + var(--nr-composer-height, 0px) + 72px) !important; z-index: 2147482001; }
-body.nr-reading #chat > #nr-reading-header { flex-shrink: 0 !important; min-height: 44px !important; opacity: 1 !important; }
-body.nr-reading #chat #nr-reading-header #nr-chapter-heading, body.nr-reading #nr-header-info { display: block !important; visibility: visible !important; }

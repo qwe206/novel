@@ -7,7 +7,7 @@ const DEFAULTS = {
 const SPACING = [
     ['fontSize', '字号', 12, 36, 1, 'px'],
     ['sideSpace', '左右边距', 12, 80, 2, 'px'],
-    ['topSpace', '上边距', 12, 100, 2, 'px'],
+    ['topSpace', '上边距', 4, 160, 2, 'px'],
     ['bottomSpace', '下边距', 12, 100, 2, 'px'],
     ['lineHeight', '行高', 1.2, 2.8, .1, '倍'],
     ['paragraphGap', '段间距', 0, 2, .05, 'em'],
