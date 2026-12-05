@@ -336,13 +336,12 @@
             const panelWidth = mobile ? viewWidth : Math.min(viewWidth, Math.max(280, viewWidth * rawWidthRatio));
             const panelLeft = mobile ? viewLeft : viewLeft + Math.max(0, Math.min(viewWidth - panelWidth, viewWidth * rawLeftRatio));
             if (!body.classList.contains('nr-top-open')) {
-                const headerRect = readingHeader.getBoundingClientRect();
-                const infoRect = infoButton.getBoundingClientRect();
-                const stripHeight = Math.max(24, Math.min(48, Math.max(0, headerRect.top - viewTop)));
-                const overlapsInfo = viewTop + stripHeight > headerRect.top - 2 && infoRect.width > 0;
-                const stripWidth = overlapsInfo ? Math.max(80, infoRect.left - viewLeft - 8) : viewWidth;
+                const nativeHeight = Math.max(...['#top-bar', '#top-settings-holder'].map(selector =>
+                    document.querySelector(selector)?.getBoundingClientRect().height || 0));
+                const stripHeight = Math.max(48, Math.min(96, nativeHeight));
+                body.style.setProperty('--nr-native-top-height', `${stripHeight}px`);
                 top.style.setProperty('height', `${stripHeight}px`, 'important');
-                placeFixed(top, viewLeft, viewTop, stripWidth);
+                placeFixed(top, viewLeft, viewTop, viewWidth);
             }
             const formSheld = document.querySelector('#form_sheld');
             body.style.setProperty('--nr-visible-bottom', `${Math.max(0, innerHeight - viewTop - viewHeight)}px`);
@@ -409,6 +408,68 @@
                 }
             }
         }
+        // Browsing contexts and custom elements cannot be cloned as a painted frame.
+        // Never mount a second live instance just to animate it.
+        function needsLivePage(message) {
+            const content = message?.querySelector('.mes_text');
+            return !!content?.querySelector('iframe,video,audio,object,embed,svg')
+                || [...(content?.querySelectorAll('*') || [])].some(el => el.localName.includes('-') || el.shadowRoot);
+        }
+        let snapshotSerial = 0;
+        function copySnapshotState(original, clone, layer) {
+            const sources = [original, ...original.querySelectorAll('*')];
+            const copies = [clone, ...clone.querySelectorAll('*')];
+            const scrolls = [];
+            const rules = [];
+            const serial = ++snapshotSerial;
+            sources.forEach((source, i) => {
+                const target = copies[i];
+                // These nodes keep their place in the tree, but must not execute or
+                // inject a second global stylesheet when the snapshot is mounted.
+                if (source.matches('script,style,link')) {
+                    target.textContent = '';
+                    target.removeAttribute('href');
+                    target.removeAttribute('src');
+                    if (source.matches('script')) target.type = 'application/x-nr-snapshot';
+                    return;
+                }
+                // Only decorated content needs computed styles; plain prose stays cheap.
+                const content = source.closest('.mes_text');
+                const decorated = source.closest('[id], [style], .nr-page-block, table, pre, canvas, input, select, textarea, details');
+                if (content && decorated && content.contains(decorated)) {
+                    const style = getComputedStyle(source);
+                    for (const property of style) target.style.setProperty(property, style.getPropertyValue(property), 'important');
+                    target.style.setProperty('animation', 'none', 'important');
+                    target.style.setProperty('transition', 'none', 'important');
+                    const key = `${serial}-${i}`;
+                    target.dataset.nrSnapshotNode = key;
+                    for (const pseudo of ['::before', '::after']) {
+                        const painted = getComputedStyle(source, pseudo);
+                        if (painted.content === 'none' || painted.content === 'normal') continue;
+                        const declarations = document.createElement('span').style;
+                        for (const property of painted) declarations.setProperty(property, painted.getPropertyValue(property), 'important');
+                        declarations.setProperty('animation', 'none', 'important');
+                        declarations.setProperty('transition', 'none', 'important');
+                        rules.push(`[data-nr-snapshot-node="${key}"]${pseudo}{${declarations.cssText}}`);
+                    }
+                }
+                if (source instanceof HTMLCanvasElement) {
+                    try { target.getContext('2d')?.drawImage(source, 0, 0); } catch { /* Empty/unavailable drawing buffer. */ }
+                }
+                if (source instanceof HTMLInputElement) { target.value = source.value; target.checked = source.checked; }
+                if (source instanceof HTMLTextAreaElement) target.value = source.value;
+                if (source instanceof HTMLOptionElement) target.selected = source.selected;
+                if (source instanceof HTMLImageElement && source.currentSrc) {
+                    target.removeAttribute('srcset'); target.removeAttribute('sizes');
+                    target.src = source.currentSrc; target.loading = 'eager';
+                }
+                if (source.scrollLeft || source.scrollTop) scrolls.push({ target, left: source.scrollLeft, top: source.scrollTop });
+            });
+            if (rules.length) {
+                const style = document.createElement('style'); style.textContent = rules.join('\n'); layer.append(style);
+            }
+            return scrolls;
+        }
         function paperSnapshot() {
             const source = viewport();
             if (!source || !active) return null;
@@ -428,19 +489,22 @@
             if (infoEl) infoEl.className = 'nr-header-info-clone';
             stripIdsAndHandlers(headerClone);
             const mesClone = active.cloneNode(true);
-            mesClone.querySelectorAll('script,iframe,video,audio,object,embed').forEach(el => el.remove());
+            const scrolls = copySnapshotState(active, mesClone, leaf);
             stripIdsAndHandlers(mesClone);
             pageClone.append(headerClone, mesClone);
             leaf.append(pageClone); layer.append(leaf); body.append(layer);
             const clonedViewport = mesClone.querySelector('.nr-viewport');
             const scrollLeft = source.scrollLeft;
             if (clonedViewport) clonedViewport.scrollLeft = scrollLeft;
-            return { layer, leaf, clonedViewport, scrollLeft };
+            return { layer, leaf, clonedViewport, scrollLeft, scrolls };
         }
         // Re-parenting a node resets the scroll offset of every scroller inside it,
         // so the snapshot's page position must be restored after the final DOM is assembled.
         function restoreSnapshotScroll(...snapshots) {
             for (const snap of snapshots) {
+                for (const entry of snap?.scrolls || []) {
+                    entry.target.scrollLeft = entry.left; entry.target.scrollTop = entry.top;
+                }
                 if (snap?.clonedViewport) snap.clonedViewport.scrollLeft = snap.scrollLeft;
             }
         }
@@ -456,7 +520,9 @@
             if (!sameChapter && !list[list.indexOf(active) + direction]) return;
             const original = { active, page };
             const mode = body.dataset.nrFlip || 'curl';
-            const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const destination = sameChapter ? active : list[list.indexOf(active) + direction];
+            const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches
+                || needsLivePage(active) || needsLivePage(destination);
             const before = !reduce ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {

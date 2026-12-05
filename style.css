@@ -582,27 +582,6 @@ body.nr-reading.nr-curling #chat { user-select: none !important; -webkit-user-se
 .nr-turn-layer > .nr-paper-leaf { position: absolute; inset: 0; }
 .nr-paper-leaf.nr-cover-leaf { box-shadow: 6px 0 24px rgba(0, 0, 0, .14); }
 #nr-directory h2 small { margin-left: 8px; font-size: 13px; font-weight: 400; color: #786b5b; }
-#nr-extension-container {
-    display: block !important;
-    width: 100% !important;
-    flex: 0 0 100% !important;
-    grid-column: 1 / -1;
-    box-sizing: border-box !important;
-    margin: 4px 0 !important;
-}
-#nr-extension-button {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    white-space: nowrap !important;
-    writing-mode: horizontal-tb !important;
-    box-sizing: border-box !important;
-    padding: 6px 12px !important;
-}
 #nr-wand-settings {
     white-space: nowrap !important;
     writing-mode: horizontal-tb !important;
@@ -808,4 +787,22 @@ body.nr-reading.nr-bottom-open #sheld #form_sheld {
     clip-path: none !important;
     overflow: visible !important;
     z-index: 120 !important;
+}
+
+
+/* Reserve the whole native toolbar hit area, including its rightmost button. */
+body.nr-reading #chat,
+body.nr-reading #chat:has(> #nr-reading-header),
+body.nr-reading .nr-chat-clone {
+    padding-top: max(calc(var(--nr-top-space, 24px) + env(safe-area-inset-top, 0px)), var(--nr-native-top-height, 48px)) !important;
+}
+body.nr-reading.nr-top-open #nr-header-info { pointer-events: none !important; visibility: hidden !important; }
+/* Native drawers must escape the toolbar's short box and remain scrollable. */
+body.nr-reading.nr-top-open #top-bar,
+body.nr-reading.nr-top-open #top-settings-holder { overflow: visible !important; contain: none !important; }
+body.nr-reading.nr-top-open #top-settings-holder .drawer { overflow: visible !important; }
+body.nr-reading.nr-top-open #top-settings-holder .drawer-content {
+    flex-shrink: 0 !important;
+    max-height: calc(100dvh - var(--nr-native-top-height, 48px) - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
 }
