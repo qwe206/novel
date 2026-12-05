@@ -6,7 +6,6 @@
         let enabled = false, active = null, page = 0, frame = 0;
         let turning = null;
         let activeIndex = 0;
-        let appearance;
         const versionIds = new WeakMap();
         function syncVersions(mes) {
             const context = window.SillyTavern?.getContext?.();
@@ -60,7 +59,6 @@
             parent.append(el); return el;
         }
         const toggle = button('nr-toggle', '阅读模式', () => setEnabled(!enabled), document.querySelector('#sheld') || chat.parentElement);
-        button('nr-appearance', '阅读设置', () => appearance?.open());
         const top = button('nr-top', '⌄', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '写下后续 · ⌃', () => bar('bottom'));
@@ -191,8 +189,9 @@
             const list = messages();
             const sameChapter = page + direction >= 0 && page + direction < pages();
             if (!sameChapter && !list[list.indexOf(active) + direction]) return;
-            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const before = !reduce && direction > 0 ? paperSnapshot() : null;
+            const mode = body.dataset.nrFlip || 'curl';
+            const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const before = !reduce && (direction > 0 || mode === 'slide' || mode === 'vertical') ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {
                 const target = list[list.indexOf(active) + direction];
@@ -200,6 +199,26 @@
             }
             const snapshot = before || (!reduce ? paperSnapshot() : null);
             if (!snapshot) return;
+            if (mode !== 'curl') {
+                const vertical = mode === 'vertical';
+                const distance = vertical ? snapshot.layer.clientHeight : snapshot.layer.clientWidth;
+                const transform = amount => vertical ? `translate3d(0,${amount}px,0)` : `translate3d(${amount}px,0,0)`;
+                const frames = mode === 'cover' && direction < 0
+                    ? [{ transform: transform(-distance) }, { transform: transform(0) }]
+                    : [{ transform: transform(0) }, { transform: transform(-direction * distance) }];
+                const timing = { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+                const animations = [snapshot.leaf.animate(frames, timing)];
+                if (mode === 'slide' || vertical) animations.push(viewport().animate([
+                    { transform: transform(direction * distance) }, { transform: transform(0) },
+                ], timing));
+                const current = { ...snapshot, animation: { cancel: () => animations.forEach(animation => animation.cancel()) } };
+                turning = current;
+                Promise.all(animations.map(animation => animation.finished)).catch(() => {}).finally(() => {
+                    animations.forEach(animation => animation.cancel());
+                    current.layer.remove(); if (turning === current) turning = null;
+                });
+                return;
+            }
             const width = snapshot.layer.getBoundingClientRect().width;
             const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
             snapshot.leaf.before(mask); mask.append(snapshot.leaf);
@@ -305,14 +324,13 @@
             const fraction = (event.clientX - rect.left) / rect.width;
             if (fraction < .35) turn(-1);
             else if (fraction > .65) turn(1);
-            else { cancelTurn(); appearance?.open(); }
         });
         import('./settings.js').then(module => module.initializeSettings({
             refresh: () => { cancelTurn(); schedule(); },
             setReading: setEnabled,
             isReading: () => enabled,
             chat,
-        })).then(controller => { appearance = controller; }).catch(error => {
+        })).catch(error => {
             console.error('[Novel Reader] 阅读设置加载失败', error);
         });
     };

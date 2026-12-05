@@ -336,3 +336,33 @@ body.nr-reading.nr-bottom-open #nr-appearance { display: block !important; posit
 #nr-settings .nr-settings-status { min-height: 1.6em; font-size: 12px; overflow-wrap: anywhere; }
 #nr-settings .nr-settings-primary { width: 100%; background: #554a3c; color: #fffaf0; }
 #nr-settings :focus-visible { outline: 2px solid #78552f; outline-offset: 3px; }
+body.nr-reading #extensionsMenu { z-index: 120 !important; } #nr-wand-settings { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+/* User-controlled typography, with safe-area space added outside the chosen margins. */
+body.nr-reading #chat {
+    padding-top: calc(var(--nr-top-space, 24px) + 38px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(var(--nr-bottom-space, 24px) + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.nr-reading #nr-chapter-heading { top: calc(var(--nr-top-space, 24px) + env(safe-area-inset-top, 0px)); }
+body.nr-reading #chat .mes_text { font-size: var(--nr-font-size, 18px) !important; line-height: var(--nr-line-height, 1.9) !important; }
+body.nr-reading #chat .mes_text p { margin-bottom: var(--nr-paragraph-gap, .95em) !important; }
+#nr-settings .nr-size-row { display: flex; gap: 12px; align-items: center; }
+#nr-settings .nr-size-row > span { margin-right: auto; }
+#nr-settings .nr-size-row output { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+#nr-settings .nr-setting-group { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+#nr-settings .nr-setting-group legend { margin-bottom: 10px; font-weight: 600; }
+#nr-settings .nr-palette-list, #nr-settings .nr-flip-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#nr-settings .nr-palette-list button { background: var(--swatch-paper); color: var(--swatch-ink); padding: 6px 2px; font-size: 12px; }
+#nr-settings .nr-flip-list button { padding: 6px 2px; font-size: 12px; }
+#nr-settings button[aria-pressed=true] { outline: 2px solid #554a3c; outline-offset: 2px; font-weight: 700; }
+#nr-settings .nr-spacing { margin-top: 22px; border-top: 1px solid #c8bca6; padding-top: 14px; }
+#nr-settings .nr-spacing summary { cursor: pointer; min-height: 36px; font-weight: 600; }
+#nr-settings .nr-range-row { display: grid; grid-template-columns: minmax(0,1fr) 68px; gap: 12px; align-items: center; }
+#nr-settings input[type=range] { width: 100%; accent-color: #78552f; min-height: 32px; }
+#nr-settings .nr-range-row output { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Apply the margin inside the desktop reading measure as well as on narrow screens. */
+body.nr-reading { --nr-reading-width: min(100%, max(160px, calc(var(--sheldWidth, 900px) - 2 * var(--nr-side-space, 28px)))); }
+body.nr-reading #nr-chapter-heading { width: min(calc(100% - 2 * var(--nr-side-space, 28px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), max(160px, calc(var(--sheldWidth, 900px) - 2 * var(--nr-side-space, 28px)))); }
+@media(max-width:600px) {
+    body.nr-reading { --nr-reading-width: 100%; }
+    body.nr-reading #nr-chapter-heading { width: calc(100% - 2 * var(--nr-side-space, 28px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+}
