@@ -433,9 +433,18 @@
             pageClone.append(headerClone, mesClone);
             leaf.append(pageClone); layer.append(leaf); body.append(layer);
             const clonedViewport = mesClone.querySelector('.nr-viewport');
-            if (clonedViewport) clonedViewport.scrollLeft = source.scrollLeft;
-            return { layer, leaf };
+            const scrollLeft = source.scrollLeft;
+            if (clonedViewport) clonedViewport.scrollLeft = scrollLeft;
+            return { layer, leaf, clonedViewport, scrollLeft };
         }
+        // Re-parenting a node resets the scroll offset of every scroller inside it,
+        // so the snapshot's page position must be restored after the final DOM is assembled.
+        function restoreSnapshotScroll(...snapshots) {
+            for (const snap of snapshots) {
+                if (snap?.clonedViewport) snap.clonedViewport.scrollLeft = snap.scrollLeft;
+            }
+        }
+        const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         function turn(direction, interactive = false) {
             if (!enabled || turning || active?.querySelector('textarea')) return;
             if (active?.classList.contains('nr-tools')) return;
@@ -492,6 +501,7 @@
                 }
                 before.layer.remove();
                 snapshot = after;
+                restoreSnapshotScroll(before, after);
             } else {
                 if (direction < 0) {
                     const after = paperSnapshot();
@@ -504,6 +514,7 @@
                 const width = snapshot.layer.getBoundingClientRect().width;
                 const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
                 snapshot.leaf.before(mask); mask.append(snapshot.leaf);
+                restoreSnapshotScroll(before, snapshot);
                 const fold = document.createElement('div'); fold.className = 'nr-curl-fold';
                 fold.innerHTML = '<div class="nr-curl-back-shadow"></div><div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
                 snapshot.layer.append(fold);
@@ -530,10 +541,10 @@
             const current = { ...snapshot, animation: { cancel: () => cancelAnimationFrame(request) } };
             turning = current;
             const started = performance.now();
-            const totalDuration = mode === 'curl' ? 310 : 270;
+            const totalDuration = mode === 'curl' ? 380 : 300;
             function render(now) {
                 const t = Math.min(1, (now - started) / totalDuration);
-                paint(1 - Math.pow(1 - t, 3.2));
+                paint(easeInOut(t));
                 if (t < 1) request = requestAnimationFrame(render);
                 else { current.layer.remove(); if (turning === current) turning = null; }
             }
@@ -544,11 +555,11 @@
                 current.dragTo = paint;
                 current.finish = (from, commit) => {
                     const targetVal = commit ? 1 : 0;
-                    const duration = Math.max(110, Math.round(120 + 140 * Math.abs(targetVal - from)));
+                    const duration = Math.max(140, Math.round(150 + 190 * Math.abs(targetVal - from)));
                     const begin = performance.now();
                     const animate = now => {
                         const t = Math.min(1, (now - begin) / duration);
-                        paint(from + (targetVal - from) * (1 - Math.pow(1 - t, 3)));
+                        paint(from + (targetVal - from) * (1 - Math.pow(1 - t, 2.4)));
                         if (t < 1) request = requestAnimationFrame(animate);
                         else {
                             body.classList.remove('nr-curling');
@@ -688,8 +699,58 @@
         const composer = document.querySelector('#send_form');
         if (composer) new ResizeObserver(schedule).observe(composer);
         window.visualViewport?.addEventListener('scroll', positionControls);
-        window.visualViewport?.addEventListener('resize', () => { cancelTurn(); schedule(); });
-        window.addEventListener('resize', () => { cancelTurn(); schedule(); });
+        // Keyboard handling: freeze the reading box while an input is focused so the
+        // soft keyboard opening/closing never re-paginates the text underneath.
+        let baseHeight = 0, baseWidth = 0, kbLocked = false, kbTimer = null, kbTries = 0;
+        const currentHeight = () => Math.max(window.innerHeight, window.visualViewport?.height || 0);
+        const isEditable = el => !!el?.matches?.('input,textarea,select,[contenteditable="true"]')
+            && !el.closest('#nr-settings,#nr-directory,#nr-message-info');
+        function measureBase() {
+            if (kbLocked) return;
+            baseHeight = currentHeight(); baseWidth = window.innerWidth;
+        }
+        function lockKeyboard() {
+            if (!enabled) return;
+            clearTimeout(kbTimer); kbTimer = null; kbTries = 0;
+            if (!kbLocked) {
+                if (!baseHeight || window.innerWidth !== baseWidth) measureBase();
+                body.style.setProperty('--nr-locked-height', `${baseHeight}px`);
+                body.classList.add('nr-kb-lock');
+                kbLocked = true;
+            }
+        }
+        function unlockKeyboard() {
+            clearTimeout(kbTimer); kbTimer = null;
+            if (!kbLocked) return;
+            kbLocked = false;
+            body.classList.remove('nr-kb-lock');
+            measureBase();
+            schedule();
+        }
+        function tryUnlockKeyboard() {
+            kbTimer = null;
+            if (!kbLocked || isEditable(document.activeElement)) return;
+            const restored = window.innerWidth !== baseWidth || currentHeight() >= baseHeight - 80 || ++kbTries > 12;
+            if (restored) unlockKeyboard();
+            else kbTimer = setTimeout(tryUnlockKeyboard, 150);
+        }
+        document.addEventListener('focusin', event => { if (isEditable(event.target)) lockKeyboard(); });
+        document.addEventListener('focusout', () => {
+            if (!kbLocked) return;
+            clearTimeout(kbTimer); kbTries = 0;
+            kbTimer = setTimeout(tryUnlockKeyboard, 250);
+        });
+        const onViewportResize = () => {
+            if (kbLocked) {
+                positionControls();
+                if (!isEditable(document.activeElement) && (window.innerWidth !== baseWidth || currentHeight() >= baseHeight - 80)) unlockKeyboard();
+                return;
+            }
+            measureBase(); cancelTurn(); schedule();
+        };
+        window.visualViewport?.addEventListener('resize', onViewportResize);
+        window.addEventListener('resize', onViewportResize);
+        measureBase();
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
         document.addEventListener('keydown', event => {

@@ -575,6 +575,9 @@ body.nr-reading #chat .nr-viewport { touch-action: none !important; }
 body.nr-reading #chat:has(.nr-tools),
 body.nr-reading #chat .nr-tools,
 body.nr-reading #chat .nr-tools .nr-viewport { touch-action: pan-y !important; }
+/* While the soft keyboard is up, keep the reading box exactly as tall as before. */
+body.nr-reading.nr-kb-lock #sheld { height: var(--nr-locked-height) !important; bottom: auto !important; }
+body.nr-reading.nr-kb-lock #chat { height: var(--nr-locked-height) !important; bottom: auto !important; }
 body.nr-reading.nr-curling #chat { user-select: none !important; -webkit-user-select: none !important; }
 .nr-turn-layer > .nr-paper-leaf { position: absolute; inset: 0; }
 .nr-paper-leaf.nr-cover-leaf { box-shadow: 6px 0 24px rgba(0, 0, 0, .14); }
