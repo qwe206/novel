@@ -83,21 +83,6 @@
             if (!directory.open) directory.showModal();
             directory.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
         }
-        const directoryEntry = document.createElement('div');
-        directoryEntry.className = 'list-group-item flex-container flexGap5';
-        directoryEntry.id = 'nr-wand-directory';
-        directoryEntry.setAttribute('role', 'button'); directoryEntry.tabIndex = 0;
-        directoryEntry.innerHTML = '<div class="fa-solid fa-list extensionsMenuExtensionButton" aria-hidden="true"></div><span>阅读目录</span>';
-        directoryEntry.addEventListener('click', openDirectory);
-        directoryEntry.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); directoryEntry.click(); }
-        });
-        const mountDirectory = () => {
-            const menu = document.querySelector('#extensionsMenu');
-            if (menu && !directoryEntry.isConnected) menu.append(directoryEntry);
-        };
-        mountDirectory();
-        new MutationObserver(mountDirectory).observe(body, { childList: true, subtree: true });
         function button(id, label, action, parent = body) {
             const el = document.createElement('button');
             el.id = id; el.type = 'button'; el.textContent = label;
@@ -124,6 +109,28 @@
         const chapters = document.createElement('span');
         footer.append(chapters);
         const counter = document.createElement('span'); footer.append(counter);
+        const directoryButton = document.createElement('button');
+        directoryButton.type = 'button'; directoryButton.textContent = '目录';
+        directoryButton.id = 'nr-directory-button'; directoryButton.addEventListener('click', openDirectory);
+        const progress = document.createElement('input');
+        progress.type = 'range'; progress.id = 'nr-chapter-progress'; progress.min = '0'; progress.step = '1';
+        progress.setAttribute('aria-label', '选择章节楼层');
+        footer.append(directoryButton, progress);
+        let seeking = false;
+        progress.addEventListener('input', () => {
+            seeking = true;
+            const target = messages()[Number(progress.value)];
+            if (target) {
+                chapters.textContent = `第 ${target.getAttribute('mesid')} 章`;
+                progress.setAttribute('aria-valuetext', chapters.textContent);
+            }
+        });
+        progress.addEventListener('change', () => {
+            seeking = false; cancelTurn();
+            const target = messages()[Number(progress.value)];
+            if (target) select(target);
+        });
+        progress.addEventListener('blur', () => { seeking = false; layout(); });
         const chapterHeading = document.createElement('div');
         chapterHeading.id = 'nr-chapter-heading';
         chapterHeading.className = 'nr-ui';
@@ -154,7 +161,7 @@
             else {
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
                 chat.querySelectorAll('.nr-viewport').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
-                chat.querySelectorAll('.nr-tools-toggle').forEach(control => control.setAttribute('aria-expanded', 'false'));
+                chat.querySelectorAll('.nr-versions').forEach(row => row.remove());
             }
         }
         function select(el, last = false) {
@@ -192,6 +199,10 @@
             }
             const list = messages(), i = list.indexOf(active);
             if (i >= 0) activeIndex = i;
+            progress.max = String(Math.max(0, list.length - 1));
+            progress.disabled = list.length < 2 || !!active?.querySelector('textarea');
+            if (!seeking) progress.value = String(Math.max(0, i));
+            progress.setAttribute('aria-valuetext', `第 ${active?.getAttribute('mesid') || 0} 章`);
             chapters.textContent = active ? `第 ${active.getAttribute('mesid')} 章` : '';
             counter.textContent = toolsOpen ? '消息操作 · 收起后继续阅读' : active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
             prev.disabled = toolsOpen || (i <= 0 && page === 0);
@@ -313,12 +324,18 @@
                 if (!mes.querySelector('.nr-tools-toggle')) {
                     const b = document.createElement('button'); b.type = 'button';
                     b.className = 'nr-tools-toggle'; b.textContent = '···';
-                    b.setAttribute('aria-label', '本章信息与消息操作'); b.setAttribute('aria-expanded', 'false');
-                    b.addEventListener('click', () => {
-                        cancelTurn();
-                        if (mes.classList.contains('nr-tools') && mes.querySelector('textarea')) return;
-                        b.setAttribute('aria-expanded', String(mes.classList.toggle('nr-tools')));
-                        schedule();
+                    b.setAttribute('aria-label', '回到原生界面查看本章信息与编辑');
+                    b.title = '回到原生界面查看信息与编辑';
+                    b.addEventListener('click', event => {
+                        event.stopPropagation();
+                        active = mes;
+                        activeIndex = messages().indexOf(mes);
+                        setEnabled(false);
+                        // Let the native theme render its own message controls without reader CSS.
+                        requestAnimationFrame(() => {
+                            if (!mes.isConnected) return;
+                            mes.scrollIntoView({ block: 'start', behavior: 'instant' });
+                        });
                     });
                     mes.prepend(b);
                 }
