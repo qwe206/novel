@@ -535,3 +535,26 @@ body.nr-reading #nr-footer {
     #nr-message-info .nr-reasoning-content::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
     #nr-message-info .nr-reasoning-content::-webkit-scrollbar-corner { background: transparent; }
 }
+/* Remove hidden native flow space and theme offsets from the reading shell. */
+body.nr-reading #chat > :not(.mes) { display: none !important; }
+body.nr-reading #chat > .mes.nr-active,
+body.nr-reading #chat .mes.nr-active > .mes_block,
+body.nr-reading #chat .nr-viewport,
+body.nr-reading #chat .mes_text { top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; transform: none !important; translate: none !important; }
+body.nr-reading #chat > .mes.nr-active { align-self: start !important; }
+body.nr-reading #chat .mes_block { min-height: 0 !important; }
+body.nr-reading #chat .mes_text { position: static !important; }
+body.nr-reading.nr-bottom-open #form_sheld,
+body.nr-reading.nr-bottom-open #send_form { visibility: visible !important; pointer-events: auto !important; }
+/* Transparent edge targets cover the actual viewport, including blank page margins. */
+body.nr-reading #nr-top, body.nr-reading #nr-bottom { display: block !important; left: 0; width: 100%; height: clamp(44px, 9dvh, 72px); padding: 0; margin: 0; opacity: 1; touch-action: manipulation; z-index: 85; }
+body.nr-reading #nr-top { top: 0; }
+body.nr-reading #nr-bottom { bottom: 0; }
+body.nr-reading.nr-top-open #nr-top, body.nr-reading.nr-bottom-open #nr-bottom { display: none !important; }
+/* Complex formatted blocks retain their own layout in a scrollable chapter. */
+body.nr-reading #chat .nr-viewport.nr-rich-content { overflow-y: auto !important; overflow-x: auto !important; scrollbar-width: none; overscroll-behavior: contain; }
+body.nr-reading #chat .nr-rich-content::-webkit-scrollbar { display: none; }
+body.nr-reading #chat .nr-rich-content .mes_text { height: auto !important; min-height: 100% !important; columns: auto !important; column-width: auto !important; column-count: auto !important; overflow: visible !important; }
+body.nr-reading #chat .nr-rich-content .mes_text > :first-child { margin-top: 0; }
+body.nr-reading #chat .mes_text pre { max-width: 100%; overflow-wrap: anywhere; }
+body.nr-reading:not(.nr-bottom-open) #nr-footer { display: none !important; }

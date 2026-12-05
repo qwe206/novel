@@ -185,9 +185,10 @@
             body.style.setProperty('--nr-native-width-ratio', String(rect.width / window.innerWidth));
             body.style.setProperty('--nr-native-left-ratio', String(rect.left / window.innerWidth));
         }
-        const top = button('nr-top', '⌄', () => bar('top'));
+        const top = button('nr-top', '', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
-        const bottom = button('nr-bottom', '写下后续 · ⌃', () => bar('bottom'));
+        const bottom = button('nr-bottom', '', () => bar('bottom'));
+        bottom.setAttribute('aria-label', '展开或收起输入栏');
         const prev = button('nr-prev', '', () => turn(-1));
         prev.setAttribute('aria-label', '上一页');
         const next = button('nr-next', '', () => turn(1));
@@ -264,8 +265,10 @@
             layout();
         }
         function viewport() { return active?.querySelector('.nr-viewport'); }
+        function richStep(v) { return Math.max(1, v.clientHeight - 48); }
         function pages() {
             const v = viewport();
+            if (v?.classList.contains('nr-rich-content')) return Math.max(1, Math.ceil(Math.max(0, v.scrollHeight - v.clientHeight) / richStep(v)) + 1);
             return v ? Math.max(1, Math.ceil((v.scrollWidth + 39) / (v.clientWidth + 40))) : 1;
         }
         function layout() {
@@ -283,7 +286,8 @@
                 v.style.setProperty('--nr-width', `${v.clientWidth}px`);
                 if (!toolsOpen) {
                     page = Math.max(0, Math.min(page, pages() - 1));
-                    v.scrollLeft = page * (v.clientWidth + 40);
+                    if (v.classList.contains('nr-rich-content')) v.scrollTop = page * richStep(v);
+                    else v.scrollLeft = page * (v.clientWidth + 40);
                 }
             }
             const list = messages(), i = list.indexOf(active);
@@ -342,7 +346,7 @@
             const sameChapter = page + direction >= 0 && page + direction < pages();
             if (!sameChapter && !list[list.indexOf(active) + direction]) return;
             const mode = body.dataset.nrFlip || 'curl';
-            const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const reduce = viewport()?.classList.contains('nr-rich-content') || mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
             const before = !reduce && (direction > 0 || mode === 'slide' || mode === 'vertical') ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {
@@ -409,7 +413,13 @@
                 if (text && !text.parentElement.classList.contains('nr-viewport')) {
                     const v = document.createElement('div'); v.className = 'nr-viewport';
                     text.before(v); v.append(text);
+                    v.addEventListener('scroll', () => {
+                        if (active !== mes || !v.classList.contains('nr-rich-content')) return;
+                        page = Math.min(pages() - 1, Math.round(v.scrollTop / richStep(v)));
+                        counter.textContent = `${page + 1} / ${pages()} 页`;
+                    }, { passive: true });
                 }
+                text?.parentElement.classList.toggle('nr-rich-content', !!text.querySelector('div,table,pre,details,iframe,video,svg,figure'));
                 if (!mes.querySelector('.nr-tools-toggle')) {
                     const b = document.createElement('button'); b.type = 'button';
                     b.className = 'nr-tools-toggle'; b.textContent = '···';
@@ -451,6 +461,7 @@
         new ResizeObserver(schedule).observe(chat);
         const composer = document.querySelector('#send_form');
         if (composer) new ResizeObserver(schedule).observe(composer);
+        window.visualViewport?.addEventListener('resize', () => { cancelTurn(); schedule(); });
         window.addEventListener('resize', () => { cancelTurn(); schedule(); });
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
