@@ -55,7 +55,7 @@
         const info = document.createElement('dialog');
         info.id = 'nr-message-info';
         info.setAttribute('aria-labelledby', 'nr-info-title');
-        info.innerHTML = '<header><h2 id="nr-info-title">消息信息</h2><button type="button" aria-label="关闭消息信息">关闭</button></header><dl><div><dt>计时</dt><dd data-timer>暂无数据</dd></div><div><dt>Token 数</dt><dd data-tokens>暂无数据</dd></div></dl><h3>思维链 <small data-state></small></h3><div class="nr-reasoning-content" tabindex="0" role="region" aria-label="思维链内容"></div>';
+        info.innerHTML = '<header><h2 id="nr-info-title">消息信息</h2><button type="button" aria-label="关闭消息信息" class="nr-dialog-close"><span aria-hidden="true">×</span></button></header><dl><div><dt>计时</dt><dd data-timer>暂无数据</dd></div><div><dt>Token 数</dt><dd data-tokens>暂无数据</dd></div></dl><h3>思维链 <small data-state></small></h3><div class="nr-reasoning-content" tabindex="0" role="region" aria-label="思维链内容"></div>';
         body.append(info);
         let infoMessage = null, infoTimer = null;
         const write = (element, text) => { if (element.textContent !== text) element.textContent = text; };
@@ -94,7 +94,7 @@
         const directory = document.createElement('dialog');
         directory.id = 'nr-directory';
         directory.setAttribute('aria-label', '阅读目录');
-        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close>关闭</button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><button type="button" data-load-earlier>加载更早的消息</button><p data-load-status role="status"></p><nav aria-label="章节列表"></nav>';
+        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close aria-label="关闭目录" class="nr-dialog-close"><span aria-hidden="true">×</span></button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><button type="button" data-load-earlier>加载更早的消息</button><p data-load-status role="status"></p><nav aria-label="章节列表"></nav>';
         body.append(directory);
         directory.querySelector('[data-close]').addEventListener('click', () => directory.close());
         const loadEarlier = directory.querySelector('[data-load-earlier]');

@@ -483,9 +483,10 @@ body.nr-reading #nr-footer {
     border-radius: 8px;
 }
 #nr-footer > span:nth-child(2) { text-align: right; white-space: normal; }
-#nr-directory-button { min-height: 44px; min-width: 72px; padding: 0 16px; background: color-mix(in srgb, var(--nr-ink) 9%, var(--nr-paper)); color: inherit; border: 1px solid color-mix(in srgb, var(--nr-ink) 30%, var(--nr-paper)); border-radius: 8px; box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
-#nr-directory-button:hover { background: color-mix(in srgb, var(--nr-ink) 15%, var(--nr-paper)); }
-#nr-directory-button:active { background: color-mix(in srgb, var(--nr-ink) 22%, var(--nr-paper)); }
+#nr-directory-button { position: relative; isolation: isolate; min-height: 44px; min-width: 56px; padding: 0 12px; background: transparent; color: inherit; border: 0; box-shadow: none; font: inherit; cursor: pointer; }
+#nr-directory-button::before { content: ''; position: absolute; inset: 8px 2px; z-index: -1; border-radius: 6px; background: color-mix(in srgb, var(--nr-ink) 7%, var(--nr-paper)); border: 1px solid color-mix(in srgb, var(--nr-ink) 20%, var(--nr-paper)); }
+#nr-directory-button:hover::before { background: color-mix(in srgb, var(--nr-ink) 12%, var(--nr-paper)); }
+#nr-directory-button:active::before { background: color-mix(in srgb, var(--nr-ink) 18%, var(--nr-paper)); }
 #nr-chapter-progress { grid-column: 1 / -1; width: 100%; min-width: 0; height: 32px; margin: 0; padding: 0; accent-color: var(--nr-ink); box-shadow: none; cursor: pointer; }
 #nr-footer :focus-visible { outline: 2px solid var(--nr-ink); outline-offset: 2px; }
 #nr-settings .nr-background-thumb { min-width: 0; width: 100%; overflow: hidden; }
@@ -514,3 +515,8 @@ body.nr-reading #nr-footer {
 #nr-directory [data-load-earlier]:disabled { opacity: .55; cursor: default; }
 #nr-directory [data-load-status] { margin: 8px 0; }
 #nr-directory [data-load-status]:empty { display: none; }
+
+/* Small circular close face with a comfortable touch target. */
+#nr-settings .nr-dialog-close, #nr-directory .nr-dialog-close, #nr-message-info .nr-dialog-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: inherit; box-shadow: none; border-radius: 50%; cursor: pointer; }
+#nr-settings .nr-dialog-close span, #nr-directory .nr-dialog-close span, #nr-message-info .nr-dialog-close span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); font: 24px/1 Arial, sans-serif; }
+#nr-settings .nr-dialog-close:hover span, #nr-directory .nr-dialog-close:hover span, #nr-message-info .nr-dialog-close:hover span { background: color-mix(in srgb, currentColor 16%, transparent); }

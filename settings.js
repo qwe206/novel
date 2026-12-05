@@ -36,7 +36,7 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
     dialog.id = 'nr-settings';
     dialog.setAttribute('aria-labelledby', 'nr-settings-title');
     dialog.innerHTML = `
-        <div class="nr-settings-head"><h2 id="nr-settings-title">阅读设置</h2><button type="button" data-action="close" aria-label="关闭设置">关闭</button></div>
+        <div class="nr-settings-head"><h2 id="nr-settings-title">阅读设置</h2><button type="button" data-action="close" aria-label="关闭设置" class="nr-dialog-close"><span aria-hidden="true">×</span></button></div>
         <div class="nr-size-row"><span>字号</span><button type="button" data-size="-1" aria-label="减小字号">A−</button><output id="nr-font-size-value"></output><button type="button" data-size="1" aria-label="增大字号">A＋</button></div>
         <fieldset class="nr-setting-group"><legend>阅读配色</legend><div class="nr-palette-list">${PALETTES.map(([name, paper, ink], index) => `<button type="button" data-palette="${index}" style="--swatch-paper:${paper};--swatch-ink:${ink}" aria-pressed="false">${name}</button>`).join('')}</div></fieldset>
         <div class="nr-color-fields"><label>纸张颜色<input type="color" name="paper"></label><label>文字颜色<input type="color" name="ink"></label></div>
