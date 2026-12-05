@@ -24,21 +24,19 @@ body.nr-reading { --nr-paper: #f3eddf; --nr-ink: #39362f; }
 .nr-reading #chat .nr-tools .ch_name { margin-bottom: 20px; flex-wrap: wrap; }
 .nr-reading #chat .nr-tools .mes_buttons { opacity: 1; }
 .nr-reading #top-bar, .nr-reading #top-settings-holder { visibility: hidden; pointer-events: none; }
-.nr-reading.nr-top-open #top-bar, .nr-reading.nr-top-open #top-settings-holder { visibility: visible; pointer-events: auto; z-index: 100; }
-.nr-reading #send_form { display: none !important; }
-.nr-reading.nr-bottom-open #send_form { display: flex !important; position: absolute; bottom: 58px; left: 4%; width: 92%; max-height: 60dvh; z-index: 100; }
+.nr-reading.nr-top-open #top-bar, .nr-reading.nr-top-open #top-settings-holder { visibility: visible; pointer-events: auto; z-index: 3005; }
 .nr-reading .nr-ui { display: block; }
 .nr-reading button.nr-ui:not(#nr-toggle) { position: fixed; z-index: 90; border: 0; background: transparent; color: #8a795d; cursor: pointer; }
 .nr-reading #nr-top { top: 0; left: 35%; width: 30%; height: 26px; }
 .nr-reading.nr-top-open #nr-top { top: 40px; }
-.nr-reading #nr-bottom { bottom: 0; left: 35%; width: 30%; height: 36px; font-size: 12px; }
+.nr-reading #nr-bottom { bottom: 0; left: 0; width: 100%; height: 56px; font-size: 12px; }
 .nr-reading #nr-prev, .nr-reading #nr-next { top: 25%; height: 50%; width: 36px; font: 30px serif; }
 .nr-reading #nr-prev { left: 0; }
 .nr-reading #nr-next { right: 0; }
-.nr-reading button:disabled { opacity: .2; cursor: default !important; }
+.nr-reading button.nr-ui:disabled { opacity: .2; cursor: default !important; }
 .nr-reading #nr-footer { position: fixed; bottom: 43px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 20px; z-index: 90; color: #8a795d; font: 12px serif; white-space: nowrap; }
 .nr-reading #nr-footer select { width: auto; max-width: 160px; margin: 0; padding: 4px; background: transparent; color: #756650; border: 0; font: inherit; }
-.nr-reading button:focus-visible { outline: 2px solid #9a6c42; outline-offset: 2px; }
+.nr-reading button.nr-ui:focus-visible { outline: 2px solid #9a6c42; outline-offset: 2px; }
 @media(max-width: 600px) { .nr-reading #chat { padding: 64px 38px 85px !important; } #nr-toggle { font-size: 11px; right: 6px; bottom: 6px; } }
 
 /* The reading page owns its geometry; ST themes must not resize its columns. */
@@ -60,10 +58,7 @@ body.nr-reading #chat .nr-tools .mes_text { height: auto !important; column-widt
 body.nr-reading:not(.nr-top-open) #top-bar,
 body.nr-reading:not(.nr-top-open) #top-settings-holder,
 body.nr-reading:not(.nr-top-open) #chat > :not(.mes) { visibility: hidden !important; pointer-events: none !important; }
-body.nr-reading:not(.nr-bottom-open) #form_sheld,
-body.nr-reading:not(.nr-bottom-open) #send_form { display: none !important; }
-body.nr-reading.nr-bottom-open #form_sheld { display: block !important; position: static !important; }
-body.nr-reading.nr-bottom-open #send_form { position: fixed !important; box-sizing: border-box !important; bottom: 88px !important; left: max(20px, calc((100vw - 900px) / 2)) !important; width: min(900px, calc(100vw - 40px)) !important; margin: 0 !important; max-height: 40dvh !important; overflow-y: auto; }
+body.nr-reading:not(.nr-bottom-open) #sheld #form_sheld { display: none !important; }
 body.nr-reading #nr-footer { bottom: 48px; max-width: calc(100vw - 32px); gap: 12px; color: #65563f; }
 body.nr-reading #nr-footer select { max-width: 110px; }
 body.nr-reading #nr-top { height: 44px; }
@@ -180,14 +175,6 @@ body.nr-reading #chat .nr-tools .mesAvatarWrapper {
     padding: 12px !important;
 }
 
-/* Anchor the original composer at the bottom; progress follows its real height. */
-body.nr-reading.nr-bottom-open #send_form {
-    bottom: env(safe-area-inset-bottom, 0px) !important;
-    left: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-}
 body.nr-reading #nr-footer {
     bottom: calc(var(--nr-composer-height, 0px) + env(safe-area-inset-bottom, 0px) + 6px) !important;
     padding: 3px 10px;
@@ -197,27 +184,31 @@ body.nr-reading.nr-bottom-open #nr-toggle {
     bottom: calc(var(--nr-composer-height, 0px) + env(safe-area-inset-bottom, 0px) + 6px) !important;
 }
 
-/* Typography and curl geometry adapted from the supplied novel-reader script. */
+/* Typography and full-page curl geometry. */
 body.nr-reading #chat { padding-left: 24px !important; padding-right: 24px !important; }
 body.nr-reading #chat .mes.nr-active { max-width: none !important; }
-body.nr-reading #chat .mes_text {
-    
+body.nr-reading #chat .mes_text,
+body.nr-reading .nr-chat-clone .mes_text {
     font-size: 17px !important;
     line-height: 1.9 !important;
     letter-spacing: .02em !important;
     text-align: justify !important;
     -webkit-font-smoothing: antialiased;
 }
-body.nr-reading #chat .mes_text p { margin: 0 0 .95em !important; text-indent: 2em; }
-body.nr-reading #chat .mes_text strong, body.nr-reading #chat .mes_text b { font-weight: 600; }
-body.nr-reading #chat .mes_text em, body.nr-reading #chat .mes_text i { font-style: italic; opacity: .86; }
-.nr-turn-layer { perspective: none; overflow: hidden; }
-.nr-curl-mask { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
-.nr-paper-leaf { backface-visibility: hidden; will-change: transform; }
+body.nr-reading #chat .mes_text p,
+body.nr-reading .nr-chat-clone .mes_text p { margin: 0 0 .95em !important; text-indent: 2em; }
+body.nr-reading #chat .mes_text strong, body.nr-reading #chat .mes_text b,
+body.nr-reading .nr-chat-clone .mes_text strong, body.nr-reading .nr-chat-clone .mes_text b { font-weight: 600; }
+body.nr-reading #chat .mes_text em, body.nr-reading #chat .mes_text i,
+body.nr-reading .nr-chat-clone .mes_text em, body.nr-reading .nr-chat-clone .mes_text i { font-style: italic; opacity: .86; }
+.nr-turn-layer { position: fixed; z-index: 80; pointer-events: none; perspective: none; overflow: hidden; contain: strict; }
+.nr-curl-mask { position: absolute; inset: 0; overflow: hidden; contain: strict; will-change: transform; }
+.nr-paper-leaf { position: relative; width: 100%; height: 100%; backface-visibility: hidden; will-change: transform; }
 .nr-paper-leaf::after { display: none; }
 .nr-curl-fold { position: absolute; top: 0; bottom: 0; left: 0; width: 0; pointer-events: none; will-change: transform, opacity; }
-.nr-curl-flap { position: absolute; top: 0; bottom: 0; right: 0; width: 100px; transform-origin: right center; background-color: var(--nr-paper); background-image: linear-gradient(to right,rgba(0,0,0,.14) 0%,rgba(255,255,255,.14) 22%,rgba(255,255,255,.34) 55%,rgba(0,0,0,.05) 86%,rgba(0,0,0,.22) 100%); box-shadow: -8px 0 18px rgba(0,0,0,.14); will-change: transform; }
-.nr-curl-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 44px; background: linear-gradient(to right,rgba(0,0,0,.22),rgba(0,0,0,.06) 45%,transparent); }
+.nr-curl-back-shadow { position: absolute; top: 0; bottom: 0; right: 0; width: 32px; background: linear-gradient(to left, rgba(0,0,0,.16), rgba(0,0,0,.05) 48%, transparent); will-change: transform, opacity; }
+.nr-curl-flap { position: absolute; top: 0; bottom: 0; right: 0; width: 100px; transform-origin: right center; background-color: var(--nr-paper); background-image: linear-gradient(to right, rgba(0,0,0,.08) 0%, rgba(255,255,255,.22) 26%, rgba(255,255,255,.42) 58%, rgba(0,0,0,.04) 86%, rgba(0,0,0,.18) 100%); will-change: transform; }
+.nr-curl-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 48px; background: linear-gradient(to right, rgba(0,0,0,.20), rgba(0,0,0,.06) 46%, transparent); will-change: opacity; }
 
 body.nr-reading #chat {
     padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important;
@@ -363,12 +354,6 @@ body.nr-reading #nr-chapter-heading { width: min(calc(100% - 2 * var(--nr-side-s
 @media(max-width:600px) {
     body.nr-reading { --nr-reading-width: 100%; }
     body.nr-reading #nr-chapter-heading { width: calc(100% - 2 * var(--nr-side-space, 28px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-}
-/* Preserve the native ST panel's horizontal bounds for the composer. */
-body.nr-reading.nr-bottom-open #send_form {
-    left: clamp(0px, calc(100vw * var(--nr-native-left-ratio, 0)), calc(100vw - min(100vw, 100vw * var(--nr-native-width-ratio, 1)))) !important;
-    width: min(100vw, calc(100vw * var(--nr-native-width-ratio, 1))) !important;
-    max-width: 100vw !important;
 }
 
 
@@ -535,56 +520,80 @@ body.nr-reading #nr-footer {
     #nr-message-info .nr-reasoning-content::-webkit-scrollbar-corner { background: transparent; }
 }
 /* Remove hidden native flow space and theme offsets from the reading shell. */
+body.nr-reading #sheld { z-index: 25 !important; overflow: visible !important; clip-path: none !important; }
 body.nr-reading #chat > :not(.mes) { display: none !important; }
 body.nr-reading #chat > .mes.nr-active,
 body.nr-reading #chat .mes.nr-active > .mes_block,
 body.nr-reading #chat .nr-viewport,
-body.nr-reading #chat .mes_text { top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; transform: none !important; translate: none !important; }
-body.nr-reading #chat > .mes.nr-active { align-self: start !important; }
-body.nr-reading #chat .mes_block { min-height: 0 !important; }
-body.nr-reading #chat .mes_text { position: static !important; }
-body.nr-reading.nr-bottom-open #form_sheld,
-body.nr-reading.nr-bottom-open #send_form { visibility: visible !important; pointer-events: auto !important; }
-/* Transparent edge targets cover the actual viewport, including blank page margins. */
-body.nr-reading #nr-top, body.nr-reading #nr-bottom { display: block !important; left: 0; width: 100%; height: clamp(44px, 9dvh, 72px); padding: 0; margin: 0; opacity: 1; touch-action: manipulation; z-index: 85; }
-body.nr-reading #nr-top { top: 0; }
-body.nr-reading #nr-bottom { bottom: 0; }
-body.nr-reading.nr-top-open #nr-top, body.nr-reading.nr-bottom-open #nr-bottom { display: none !important; }
+body.nr-reading #chat .mes_text,
+body.nr-reading .nr-chat-clone > .mes.nr-active,
+body.nr-reading .nr-chat-clone .mes.nr-active > .mes_block,
+body.nr-reading .nr-chat-clone .nr-viewport,
+body.nr-reading .nr-chat-clone .mes_text { top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; transform: none !important; translate: none !important; }
+body.nr-reading #chat > .mes.nr-active,
+body.nr-reading .nr-chat-clone > .mes.nr-active { align-self: start !important; }
+body.nr-reading #chat .mes_block,
+body.nr-reading .nr-chat-clone .mes_block { min-height: 0 !important; }
+body.nr-reading #chat .mes_text,
+body.nr-reading .nr-chat-clone .mes_text { position: static !important; }
+
+/* Transparent top and bottom touch strips without visible chrome or triangles. */
+body.nr-reading #nr-top,
+body.nr-reading #nr-bottom {
+    display: block !important;
+    position: fixed !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent;
+    z-index: 90 !important;
+}
+body.nr-reading.nr-top-open #nr-top,
+body.nr-reading.nr-bottom-open #nr-bottom { display: none !important; }
 body.nr-reading:not(.nr-bottom-open) #nr-footer { display: none !important; }
-
-/* Reserve a dedicated top touch strip above the chapter heading. */
-body.nr-reading #nr-top { top: 0 !important; height: calc(48px + env(safe-area-inset-top, 0px)) !important; z-index: 120 !important; }
-body.nr-reading #nr-bottom { height: calc(64px + env(safe-area-inset-bottom, 0px)) !important; z-index: 120 !important; }
-body.nr-reading #nr-chapter-heading { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
-body.nr-reading #chat .mes.nr-active > .nr-tools-toggle { top: calc(46px + env(safe-area-inset-top, 0px)) !important; display: grid !important; place-items: center; }
 body.nr-reading .nr-tools-toggle svg { display: block; width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
-body.nr-reading #chat { padding-top: calc(90px + max(0px, var(--nr-top-space, 24px) - 24px) + env(safe-area-inset-top, 0px)) !important; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
-body.nr-reading.nr-bottom-open #form_sheld { position: fixed !important; inset: auto 0 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; z-index: 130 !important; }
-body.nr-reading.nr-bottom-open #send_form { z-index: 131 !important; opacity: 1 !important; transform: none !important; }
+
 /* Styled text boxes may split across pages while keeping their colors and decoration. */
-body.nr-reading #chat .mes_text .nr-page-block { display: block !important; position: static !important; float: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: visible !important; break-inside: auto !important; break-before: auto !important; break-after: auto !important; white-space: normal; transform: none !important; }
-body.nr-reading #chat .mes_text pre.nr-page-block { white-space: pre-wrap !important; overflow-wrap: anywhere; }
-body.nr-reading #chat .mes_text table.nr-page-block { display: table !important; width: 100% !important; table-layout: fixed; }
-body.nr-reading #chat .mes_text .nr-page-block p { break-inside: auto !important; }
-
-body.nr-reading.nr-top-open #nr-chapter-heading { visibility: visible; }
-body.nr-reading #nr-bottom { display: grid !important; place-items: center; left: calc(50% - 26px) !important; width: 52px !important; height: 40px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important; background: var(--nr-paper) !important; border: 1px solid color-mix(in srgb, var(--nr-ink) 20%, transparent) !important; border-radius: 20px; color: var(--nr-ink) !important; }
-body.nr-reading.nr-bottom-open #nr-bottom { bottom: calc(var(--nr-composer-height, 0px) + 90px) !important; }
-body.nr-reading.nr-bottom-open #nr-bottom svg { transform: rotate(180deg); }
+body.nr-reading #chat .mes_text .nr-page-block,
+body.nr-reading .nr-chat-clone .mes_text .nr-page-block { display: block !important; position: static !important; float: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: visible !important; break-inside: auto !important; break-before: auto !important; break-after: auto !important; white-space: normal; transform: none !important; }
+body.nr-reading #chat .mes_text pre.nr-page-block,
+body.nr-reading .nr-chat-clone .mes_text pre.nr-page-block { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+body.nr-reading #chat .mes_text table.nr-page-block,
+body.nr-reading .nr-chat-clone .mes_text table.nr-page-block { display: table !important; width: 100% !important; table-layout: fixed; }
+body.nr-reading #chat .mes_text .nr-page-block p,
+body.nr-reading .nr-chat-clone .mes_text .nr-page-block p { break-inside: auto !important; }
 body.nr-reading #chat .nr-viewport { touch-action: pan-y; }
-body.nr-reading.nr-bottom-open #nr-bottom { display: grid !important; }
+body.nr-reading.nr-curling #chat { user-select: none !important; -webkit-user-select: none !important; }
 
-/* Header is a normal-flow row inside the reading measure, controlled by topSpace. */
+/* Header is a normal-flow row inside the reading measure, controlled by topSpace; full-page clone mirrors #chat. */
 #nr-reading-header { display: none; }
 body.nr-reading #chat,
-body.nr-reading #chat:has(> #nr-reading-header) {
+body.nr-reading #chat:has(> #nr-reading-header),
+body.nr-reading .nr-chat-clone {
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
     row-gap: 8px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: var(--nr-paper) var(--nr-background-image, none) center / cover no-repeat !important;
     padding-top: calc(var(--nr-top-space, 24px) + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(max(60px, var(--nr-bottom-space, 24px)) + env(safe-area-inset-bottom, 0px)) !important;
+    padding-right: calc(var(--nr-side-space, 28px) + env(safe-area-inset-right, 0px)) !important;
+    padding-bottom: calc(var(--nr-bottom-space, 24px) + env(safe-area-inset-bottom, 0px)) !important;
+    padding-left: calc(var(--nr-side-space, 28px) + env(safe-area-inset-left, 0px)) !important;
 }
-body.nr-reading #chat > #nr-reading-header {
+body.nr-reading #chat > #nr-reading-header,
+body.nr-reading .nr-chat-clone > .nr-reading-header-clone {
     display: flex !important;
     visibility: visible !important;
     pointer-events: auto !important;
@@ -598,7 +607,8 @@ body.nr-reading #chat > #nr-reading-header {
     opacity: 1 !important;
     margin: 0 auto;
 }
-body.nr-reading #chat #nr-reading-header #nr-chapter-heading {
+body.nr-reading #chat #nr-reading-header #nr-chapter-heading,
+body.nr-reading .nr-chat-clone .nr-chapter-heading-clone {
     display: block !important;
     visibility: visible !important;
     position: static !important;
@@ -607,11 +617,20 @@ body.nr-reading #chat #nr-reading-header #nr-chapter-heading {
     width: auto !important;
     max-width: none !important;
     height: auto;
+    line-height: 24px;
     flex: 1;
     min-width: 0;
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    letter-spacing: .05em;
+    color: var(--nr-ink);
+    opacity: .52;
 }
-body.nr-reading #nr-header-info {
+body.nr-reading #nr-header-info,
+body.nr-reading .nr-chat-clone .nr-header-info-clone {
     display: grid !important;
     place-items: center !important;
     visibility: visible !important;
@@ -626,52 +645,104 @@ body.nr-reading #nr-header-info {
     opacity: .55;
     cursor: pointer;
 }
-#nr-header-info svg { width: 22px; height: 22px; fill: currentColor; }
-body.nr-reading #nr-top,
-body.nr-reading #nr-bottom {
-    position: fixed !important;
-    touch-action: manipulation !important;
-    user-select: none !important;
-    -webkit-tap-highlight-color: transparent;
-}
-body.nr-reading #nr-top { z-index: 2147482700 !important; }
-body.nr-reading.nr-top-open #top-bar,
-body.nr-reading.nr-top-open #top-settings-holder { z-index: 2147482800 !important; }
-body.nr-reading #nr-bottom {
-    visibility: visible !important;
-    opacity: 1 !important;
-    z-index: 2147483000 !important;
-    min-height: 44px !important;
-    transform: none !important;
-    pointer-events: auto !important;
-}
-body.nr-reading #nr-bottom svg { display: block !important; visibility: visible !important; width: 18px !important; height: 18px !important; }
-#nr-floating-settings { z-index: 2147482600; }
-body.nr-reading #extensionsMenu,
-body.nr-reading #extensionsMenuHolder { z-index: 2147483100 !important; }
+#nr-header-info svg,
+.nr-header-info-clone svg { width: 22px; height: 22px; fill: currentColor; }
 
-/* Unified bottom dock positioned via visualViewport outside mobile theme wrappers. */
+/* Mirror active message column pagination inside the full-page turn clone. */
+body.nr-reading .nr-chat-clone > .mes.nr-active {
+    display: block !important;
+    position: relative;
+    box-sizing: border-box !important;
+    width: var(--nr-reading-width) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--nr-ink) !important;
+}
+body.nr-reading .nr-chat-clone .mes_block {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+body.nr-reading .nr-chat-clone .nr-viewport {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+body.nr-reading .nr-chat-clone .mes_text {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    column-count: auto !important;
+    column-width: var(--nr-width) !important;
+    column-gap: 40px !important;
+    column-fill: auto !important;
+    overflow: visible !important;
+    font-size: var(--nr-font-size, 18px) !important;
+    line-height: var(--nr-line-height, 1.9) !important;
+    color: var(--nr-ink) !important;
+    text-shadow: none !important;
+    overflow-wrap: anywhere;
+}
+body.nr-reading .nr-chat-clone .mes_text p { margin-bottom: var(--nr-paragraph-gap, .95em) !important; }
+body.nr-reading .nr-chat-clone .mes_text img { max-width: 100%; max-height: 55dvh; object-fit: contain; }
+body.nr-reading .nr-chat-clone .mes_text blockquote { border-left: 2px solid #b5a78e; color: #756650; }
+body.nr-reading .nr-chat-clone .mes:not(.nr-tools) > :not(.mes_block),
+body.nr-reading .nr-chat-clone .mes:not(.nr-tools) .mes_block > :not(.nr-viewport),
+body.nr-reading .nr-chat-clone .ch_name,
+body.nr-reading .nr-chat-clone .mesAvatarWrapper { display: none !important; }
+
+/* Keep z-index compatible with ST's native Select2 (9999), menus (3000+) and popups (10000+). */
+#nr-floating-settings { z-index: 150; }
+body.nr-reading.nr-top-open #top-bar,
+body.nr-reading.nr-top-open #top-settings-holder { z-index: 3005 !important; }
+body.nr-reading #options,
+body.nr-reading #extensionsMenu,
+body.nr-reading #extensionsMenuHolder { z-index: 3100 !important; }
+
+/* Progress bar dock and native #form_sheld positioned cleanly without altering #send_form or #qr--bar internals. */
 #nr-composer-dock { display: none !important; }
 body.nr-reading.nr-bottom-open #nr-composer-dock {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
+    display: block !important;
     position: fixed !important;
     box-sizing: border-box !important;
     margin: 0 !important;
-    padding: 6px 0 8px !important;
-    max-height: calc(100dvh - 76px) !important;
+    padding: 6px 0 !important;
     visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     transform: none !important;
     clip-path: none !important;
     overflow: visible !important;
-    z-index: 2147482500 !important;
+    z-index: 120 !important;
     background: var(--nr-paper, #f3eddf) !important;
     color: var(--nr-ink, #39362f) !important;
     border-top: 1px solid color-mix(in srgb, var(--nr-ink, #39362f) 16%, transparent) !important;
-    box-shadow: 0 -8px 24px rgb(0 0 0 / 8%) !important;
+    box-shadow: 0 -6px 20px rgb(0 0 0 / 7%) !important;
 }
 body.nr-reading.nr-bottom-open #nr-composer-dock > #nr-footer {
     display: grid !important;
@@ -688,38 +759,18 @@ body.nr-reading.nr-bottom-open #nr-composer-dock > #nr-footer {
     pointer-events: auto !important;
     z-index: auto !important;
 }
-body.nr-reading.nr-bottom-open #nr-composer-dock > #send_form {
-    display: flex !important;
-    position: relative !important;
-    inset: auto !important;
+body.nr-reading.nr-bottom-open #sheld #form_sheld {
+    display: block !important;
+    position: fixed !important;
     box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    min-height: 44px !important;
-    max-height: 36dvh !important;
     margin: 0 !important;
+    height: auto !important;
+    max-height: none !important;
     visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     transform: none !important;
     clip-path: none !important;
-    content-visibility: visible !important;
-    overflow-y: auto !important;
-}
-body.nr-reading.nr-bottom-open #nr-composer-dock #nonQRFormItems {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 40px !important;
-}
-body.nr-reading.nr-bottom-open #nr-composer-dock #send_textarea,
-body.nr-reading.nr-bottom-open #nr-composer-dock textarea {
-    visibility: visible !important;
-    opacity: 1 !important;
-    min-width: 0 !important;
-    max-height: 28dvh !important;
+    overflow: visible !important;
+    z-index: 120 !important;
 }

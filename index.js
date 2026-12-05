@@ -190,8 +190,7 @@
         const top = button('nr-top', '', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '', () => bar('bottom'));
-        bottom.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        bottom.setAttribute('aria-label', '展开或收起输入栏');
+        bottom.setAttribute('aria-label', '展开底部输入栏');
         const prev = button('nr-prev', '', () => turn(-1));
         prev.setAttribute('aria-label', '上一页');
         const next = button('nr-next', '', () => turn(1));
@@ -256,20 +255,11 @@
             (which === 'top' ? top : bottom).setAttribute('aria-expanded', String(open));
             schedule();
         }
-        let composerHome = null, composerForm = null;
-        function mountComposer() {
-            const form = document.querySelector('#send_form');
-            if (!form || form === composerForm) return;
-            composerHome = document.createComment('novel-reader composer home');
-            form.before(composerHome);
-            composerForm = form;
-            composerDock.append(form);
-        }
-        function restoreComposer() {
-            if (composerHome?.isConnected && composerForm) composerHome.replaceWith(composerForm);
-            else if (composerForm) document.querySelector('#form_sheld')?.append(composerForm);
-            composerHome = null;
-            composerForm = null;
+        function clearFixed(el) {
+            if (!el) return;
+            for (const prop of ['width', 'left', 'right', 'top', 'bottom', 'height']) {
+                el.style.removeProperty(prop);
+            }
         }
         function setEnabled(value) {
             cancelTurn();
@@ -279,7 +269,7 @@
             if (!value && info.open) info.close();
             if (value) sync();
             else {
-                restoreComposer();
+                clearFixed(document.querySelector('#form_sheld'));
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
                 chat.querySelectorAll('.nr-viewport').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
                 chat.querySelectorAll('.nr-versions').forEach(row => row.remove());
@@ -335,27 +325,33 @@
                 top.style.setProperty('height', `${stripHeight}px`, 'important');
                 placeFixed(top, viewLeft, viewTop, stripWidth);
             }
-            // Never position the toggle from a hidden composer's zero-sized rectangle.
-            const bottomEdge = viewTop + viewHeight - 16;
-            const bottomTop = Math.max(viewTop + 48, bottomEdge - 44);
-            const bottomLeft = Math.max(viewLeft + 8, Math.min(viewLeft + viewWidth - 60, panelLeft + panelWidth / 2 - 26));
+            const formSheld = document.querySelector('#form_sheld');
             body.style.setProperty('--nr-visible-bottom', `${Math.max(0, innerHeight - viewTop - viewHeight)}px`);
-            placeFixed(bottom, bottomLeft, bottomTop, 52);
             if (body.classList.contains('nr-bottom-open')) {
+                let formTop = viewTop + viewHeight;
+                if (formSheld) {
+                    formSheld.style.setProperty('width', `${panelWidth}px`, 'important');
+                    const formHeight = formSheld.getBoundingClientRect().height;
+                    formTop = Math.max(viewTop + 56, viewTop + viewHeight - formHeight);
+                    placeFixed(formSheld, panelLeft, formTop, panelWidth);
+                }
                 composerDock.style.setProperty('width', `${panelWidth}px`, 'important');
                 const dockHeight = composerDock.getBoundingClientRect().height;
-                const dockTop = Math.max(viewTop + 12, bottomTop - dockHeight - 8);
+                const dockTop = Math.max(viewTop + 8, formTop - dockHeight);
                 placeFixed(composerDock, panelLeft, dockTop, panelWidth);
+            } else {
+                clearFixed(formSheld);
+                const bottomHeight = 56;
+                bottom.style.setProperty('height', `${bottomHeight}px`, 'important');
+                placeFixed(bottom, panelLeft, Math.max(viewTop + 48, viewTop + viewHeight - bottomHeight), panelWidth);
             }
         }
         function layout() {
             if (!enabled) return;
-            if (body.classList.contains('nr-bottom-open')) mountComposer();
-            else restoreComposer();
             updateChapterHeading();
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
-            const composer = composerForm;
+            const composer = document.querySelector('#send_form');
             const reserve = 0;
             chat.style.setProperty('--nr-composer-space', `${reserve}px`);
             const composerHeight = body.classList.contains('nr-bottom-open') && composer
@@ -381,38 +377,44 @@
             positionControls();
         }
         function cancelTurn() {
+            body.classList.remove('nr-curling');
             if (!turning) return;
             const current = turning; turning = null;
             current.animation?.cancel(); current.layer.remove(); current.rollback?.();
         }
+        function stripIdsAndHandlers(root) {
+            for (const el of [root, ...root.querySelectorAll('*')]) {
+                el.removeAttribute('id');
+                for (const attr of [...el.attributes]) {
+                    if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
+                }
+            }
+        }
         function paperSnapshot() {
             const source = viewport();
-            if (!source) return null;
-            const rect = source.getBoundingClientRect();
+            if (!source || !active) return null;
+            const rect = chat.getBoundingClientRect();
             if (!rect.width || !rect.height) return null;
             const layer = document.createElement('div');
             layer.className = 'nr-turn-layer'; layer.inert = true;
             layer.setAttribute('aria-hidden', 'true');
             Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
             const leaf = document.createElement('div'); leaf.className = 'nr-paper-leaf';
-            const copy = source.cloneNode(true);
-            // Freeze the actual rendered typography, including user theme overrides.
-            const originals = [source, ...source.querySelectorAll('*')];
-            const copies = [copy, ...copy.querySelectorAll('*')];
-            originals.forEach((original, index) => {
-                const clone = copies[index], computed = getComputedStyle(original);
-                clone.removeAttribute('id');
-                for (const attribute of [...clone.attributes]) {
-                    if (attribute.name.startsWith('on')) clone.removeAttribute(attribute.name);
-                }
-                for (const property of ['display', 'box-sizing', 'width', 'height', 'margin', 'padding', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'color', 'background-color', 'text-align', 'text-indent', 'text-decoration', 'white-space', 'overflow-wrap', 'word-break', 'column-width', 'column-gap', 'column-fill', 'break-inside', 'border', 'list-style-type']) {
-                    clone.style.setProperty(property, computed.getPropertyValue(property), 'important');
-                }
-            });
-            copy.querySelectorAll('script,iframe,video,audio,object,embed').forEach(el => el.remove());
-            copy.style.setProperty('overflow', 'hidden', 'important');
-            leaf.append(copy); layer.append(leaf); body.append(layer);
-            copy.scrollLeft = source.scrollLeft;
+            const pageClone = document.createElement('div'); pageClone.className = 'nr-chat-clone';
+            const headerClone = readingHeader.cloneNode(true);
+            headerClone.className = 'nr-reading-header-clone';
+            const headingEl = headerClone.querySelector('#nr-chapter-heading');
+            if (headingEl) headingEl.className = 'nr-chapter-heading-clone';
+            const infoEl = headerClone.querySelector('#nr-header-info');
+            if (infoEl) infoEl.className = 'nr-header-info-clone';
+            stripIdsAndHandlers(headerClone);
+            const mesClone = active.cloneNode(true);
+            mesClone.querySelectorAll('script,iframe,video,audio,object,embed').forEach(el => el.remove());
+            stripIdsAndHandlers(mesClone);
+            pageClone.append(headerClone, mesClone);
+            leaf.append(pageClone); layer.append(leaf); body.append(layer);
+            const clonedViewport = mesClone.querySelector('.nr-viewport');
+            if (clonedViewport) clonedViewport.scrollLeft = source.scrollLeft;
             return { layer, leaf };
         }
         function turn(direction, interactive = false) {
@@ -427,24 +429,32 @@
             const original = { active, page };
             const mode = body.dataset.nrFlip || 'curl';
             const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const before = !reduce && (direction > 0 || mode === 'slide' || mode === 'vertical') ? paperSnapshot() : null;
+            const before = !reduce ? paperSnapshot() : null;
             if (page + direction >= 0 && page + direction < pages()) { page += direction; layout(); }
             else {
                 const target = list[list.indexOf(active) + direction];
                 if (target) select(target, direction < 0);
             }
-            const snapshot = before || (!reduce ? paperSnapshot() : null);
-            if (!snapshot) return;
+            if (reduce || !before) { before?.layer.remove(); return; }
             if (mode !== 'curl') {
+                let snapshot = before;
+                if (mode === 'cover' && direction < 0) {
+                    const after = paperSnapshot();
+                    if (after) {
+                        after.layer.prepend(before.leaf);
+                        before.layer.remove();
+                        snapshot = after;
+                    }
+                }
                 const vertical = mode === 'vertical';
                 const distance = vertical ? snapshot.layer.clientHeight : snapshot.layer.clientWidth;
                 const transform = amount => vertical ? `translate3d(0,${amount}px,0)` : `translate3d(${amount}px,0,0)`;
                 const frames = mode === 'cover' && direction < 0
                     ? [{ transform: transform(-distance) }, { transform: transform(0) }]
                     : [{ transform: transform(0) }, { transform: transform(-direction * distance) }];
-                const timing = { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+                const timing = { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
                 const animations = [snapshot.leaf.animate(frames, timing)];
-                if (mode === 'slide' || vertical) animations.push(viewport().animate([
+                if (mode === 'slide' || vertical) animations.push(chat.animate([
                     { transform: transform(direction * distance) }, { transform: transform(0) },
                 ], timing));
                 const current = { ...snapshot, animation: { cancel: () => animations.forEach(animation => animation.cancel()) } };
@@ -455,31 +465,46 @@
                 });
                 return;
             }
+            let snapshot = before;
+            if (direction < 0) {
+                const after = paperSnapshot();
+                if (after) {
+                    after.layer.prepend(before.leaf);
+                    before.layer.remove();
+                    snapshot = after;
+                }
+            }
             const width = snapshot.layer.getBoundingClientRect().width;
             const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
             snapshot.leaf.before(mask); mask.append(snapshot.leaf);
             const fold = document.createElement('div'); fold.className = 'nr-curl-fold';
-            fold.innerHTML = '<div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
+            fold.innerHTML = '<div class="nr-curl-back-shadow"></div><div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
             snapshot.layer.append(fold);
-            const flap = fold.firstElementChild;
+            const [backShadow, flap, castShadow] = fold.children;
             let request = 0;
             const current = { ...snapshot, animation: { cancel: () => cancelAnimationFrame(request) } };
             turning = current;
             const started = performance.now();
+            const maxFlap = Math.min(180, width * .32);
             function paint(eased) {
-                const x = Math.round(width * (direction > 0 ? 1 - eased : eased));
+                const clamped = Math.max(0, Math.min(1, eased));
+                const x = width * (direction > 0 ? 1 - clamped : clamped);
                 const shift = x - width;
-                mask.style.transform = 'translate3d(' + shift + 'px,0,0)';
-                snapshot.leaf.style.transform = 'translate3d(' + (-shift) + 'px,0,0)';
-                const progress = 1 - x / width;
-                fold.style.opacity = progress <= .004 || progress >= .996 ? '0' : '1';
-                fold.style.transform = 'translate3d(' + x + 'px,0,0)';
-                const flapWidth = Math.min(width - x, Math.max(20, (width - x) * .36 + 14));
-                flap.style.transform = 'scaleX(' + flapWidth / 100 + ')';
+                mask.style.transform = `translate3d(${shift.toFixed(2)}px,0,0)`;
+                snapshot.leaf.style.transform = `translate3d(${(-shift).toFixed(2)}px,0,0)`;
+                const arch = Math.sin(Math.PI * clamped);
+                fold.style.opacity = clamped <= .002 || clamped >= .998 ? '0' : '1';
+                fold.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+                const flapWidth = Math.max(2, Math.min(width - x, maxFlap * Math.pow(arch, .75)));
+                flap.style.transform = `scaleX(${(flapWidth / 100).toFixed(4)})`;
+                backShadow.style.transform = `translate3d(${(-flapWidth).toFixed(2)}px,0,0)`;
+                const shade = Math.min(1, arch * 1.35).toFixed(3);
+                backShadow.style.opacity = shade;
+                castShadow.style.opacity = shade;
             }
             function render(now) {
-                const t = Math.min(1, (now - started) / 260);
-                paint(1 - Math.pow(1 - t, 3));
+                const t = Math.min(1, (now - started) / 310);
+                paint(1 - Math.pow(1 - t, 3.2));
                 if (t < 1) request = requestAnimationFrame(render);
                 else { current.layer.remove(); if (turning === current) turning = null; }
             }
@@ -489,16 +514,19 @@
                 };
                 current.dragTo = paint;
                 current.finish = (from, commit) => {
+                    const targetVal = commit ? 1 : 0;
+                    const duration = Math.max(120, Math.round(130 + 140 * Math.abs(targetVal - from)));
                     const begin = performance.now();
                     const animate = now => {
-                        const t = Math.min(1, (now - begin) / 180);
-                        paint(from + ((commit ? 1 : 0) - from) * (1 - Math.pow(1 - t, 3)));
+                        const t = Math.min(1, (now - begin) / duration);
+                        paint(from + (targetVal - from) * (1 - Math.pow(1 - t, 3)));
                         if (t < 1) request = requestAnimationFrame(animate);
                         else {
-                            current.layer.remove();
-                            if (turning === current) turning = null;
+                            body.classList.remove('nr-curling');
                             if (!commit) current.rollback();
                             current.rollback = null;
+                            current.layer.remove();
+                            if (turning === current) turning = null;
                         }
                     };
                     request = requestAnimationFrame(animate);
@@ -512,20 +540,30 @@
                 || body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')
                 || matchMedia('(prefers-reduced-motion: reduce)').matches
                 || event.target.closest('button,a,input,textarea,select,summary,iframe,[contenteditable="true"]')) return;
-            const rect = viewport()?.getBoundingClientRect();
-            if (!rect || event.clientY < rect.top || event.clientY > rect.bottom) return;
-            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: rect.width, value: 0 };
+            const rect = chat.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const now = performance.now();
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastTime: now, velocity: 0, width: Math.max(220, rect.width * .88), value: 0 };
         });
         chat.addEventListener('pointermove', event => {
             if (!drag || drag.id !== event.pointerId) return;
             const dx = event.clientX - drag.x;
             if (!drag.direction) {
-                if (Math.abs(event.clientY - drag.y) > 12 && Math.abs(dx) < 12) { drag = null; return; }
-                if (Math.abs(dx) < 12) return;
+                if (Math.abs(event.clientY - drag.y) > 14 && Math.abs(dx) < 12) { drag = null; return; }
+                if (Math.abs(dx) < 10) return;
                 drag.direction = dx < 0 ? 1 : -1;
+                window.getSelection()?.removeAllRanges();
+                body.classList.add('nr-curling');
                 turn(drag.direction, true);
-                if (!turning?.dragTo) { drag = null; return; }
+                if (!turning?.dragTo) { body.classList.remove('nr-curling'); drag = null; return; }
                 chat.setPointerCapture(event.pointerId);
+            }
+            const now = performance.now();
+            const dt = now - drag.lastTime;
+            if (dt > 4) {
+                drag.velocity = -(event.clientX - drag.lastX) * drag.direction / dt;
+                drag.lastX = event.clientX;
+                drag.lastTime = now;
             }
             drag.value = Math.max(0, Math.min(1, -dx * drag.direction / drag.width));
             turning?.dragTo?.(drag.value);
@@ -534,8 +572,10 @@
         function finishDrag(event) {
             if (!drag || drag.id !== event.pointerId) return;
             if (drag.direction) {
-                suppressTapUntil = performance.now() + 500;
-                turning?.finish?.(drag.value, event.type === 'pointerup' && drag.value >= .35);
+                suppressTapUntil = performance.now() + 80;
+                const flick = performance.now() - drag.lastTime < 80 && drag.velocity >= .45 && drag.value >= .06;
+                const commit = event.type === 'pointerup' && (drag.value >= .28 || flick);
+                turning?.finish?.(drag.value, commit);
             }
             drag = null;
         }
@@ -589,6 +629,8 @@
         }
         new MutationObserver(schedule).observe(chat, { childList: true, subtree: true, characterData: true });
         new ResizeObserver(schedule).observe(chat);
+        const formSheld = document.querySelector('#form_sheld');
+        if (formSheld) new ResizeObserver(schedule).observe(formSheld);
         const composer = document.querySelector('#send_form');
         if (composer) new ResizeObserver(schedule).observe(composer);
         window.visualViewport?.addEventListener('scroll', positionControls);
