@@ -451,3 +451,15 @@ body.nr-reading #chat .mes.nr-active > .nr-tools-toggle:focus-visible { outline:
 #nr-settings .nr-background-thumb span { font: 11px/1.8 serif; opacity: .65; }
 #nr-settings .nr-background-thumb small { align-self: flex-start; padding: 1px 5px; border-radius: 3px; background: #f5f0e7de; color: #39362f; font-size: 11px; }
 #nr-settings .nr-background-thumb[aria-pressed=true] { outline: 1px solid #8a7b66; outline-offset: 2px; }
+#nr-directory { width: min(480px,calc(100vw - 24px)); max-height: calc(100dvh - 40px); box-sizing: border-box; margin: auto; padding: 24px; border: 0; border-radius: 12px; background: #f5f0e7; color: #39362f; overflow: auto; scrollbar-width: thin; scrollbar-color: #b8ad9b transparent; font: 14px/1.6 system-ui,sans-serif; }
+#nr-directory::backdrop { background: rgb(25 23 20 / 30%); }
+#nr-directory header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#nr-directory h2 { margin: 0; font-size: 19px; }
+#nr-directory p { color: #786b5b; font-size: 12px; margin: 16px 0; }
+#nr-directory button { color: inherit; font: inherit; border: 0; background: transparent; cursor: pointer; min-height: 44px; }
+#nr-directory nav { display: grid; gap: 4px; }
+#nr-directory nav button { text-align: left; padding: 12px; border-radius: 8px; min-width: 0; }
+#nr-directory strong, #nr-directory nav span { display: block; overflow-wrap: anywhere; }
+#nr-directory nav span { margin-top: 5px; font-size: 12px; color: #786b5b; }
+#nr-directory nav button:hover, #nr-directory [aria-current] { background: #e9e2d7; }
+#nr-directory button:focus-visible { outline: 2px solid #78552f; outline-offset: -2px; }

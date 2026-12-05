@@ -52,6 +52,52 @@
         }
         const body = document.body;
         const messages = () => [...chat.querySelectorAll('.mes[mesid]')];
+        const directory = document.createElement('dialog');
+        directory.id = 'nr-directory';
+        directory.setAttribute('aria-label', '阅读目录');
+        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close>关闭</button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><nav aria-label="章节列表"></nav>';
+        body.append(directory);
+        directory.querySelector('[data-close]').addEventListener('click', () => directory.close());
+        function openDirectory() {
+            cancelTurn();
+            const list = messages();
+            const links = list.map(mes => {
+                const entry = document.createElement('button'); entry.type = 'button';
+                const heading = document.createElement('strong');
+                heading.textContent = `${mes.getAttribute('mesid')} · ${mes.getAttribute('ch_name') || mes.querySelector('.name_text')?.textContent || '消息'}`;
+                const excerpt = document.createElement('span');
+                excerpt.textContent = (mes.querySelector('.mes_text')?.textContent || '暂无正文').replace(/\s+/g, ' ').trim().slice(0, 90);
+                entry.append(heading, excerpt);
+                if (mes === active && enabled) entry.setAttribute('aria-current', 'page');
+                entry.addEventListener('click', () => {
+                    directory.close();
+                    if (!mes.isConnected) return;
+                    if (!enabled) setEnabled(true);
+                    body.classList.remove('nr-top-open', 'nr-bottom-open');
+                    select(mes);
+                });
+                return entry;
+            });
+            directory.querySelector('nav').replaceChildren(...links);
+            if (!links.length) directory.querySelector('nav').textContent = '打开一段聊天后即可查看目录。';
+            if (!directory.open) directory.showModal();
+            directory.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+        }
+        const directoryEntry = document.createElement('div');
+        directoryEntry.className = 'list-group-item flex-container flexGap5';
+        directoryEntry.id = 'nr-wand-directory';
+        directoryEntry.setAttribute('role', 'button'); directoryEntry.tabIndex = 0;
+        directoryEntry.innerHTML = '<div class="fa-solid fa-list extensionsMenuExtensionButton" aria-hidden="true"></div><span>阅读目录</span>';
+        directoryEntry.addEventListener('click', openDirectory);
+        directoryEntry.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); directoryEntry.click(); }
+        });
+        const mountDirectory = () => {
+            const menu = document.querySelector('#extensionsMenu');
+            if (menu && !directoryEntry.isConnected) menu.append(directoryEntry);
+        };
+        mountDirectory();
+        new MutationObserver(mountDirectory).observe(body, { childList: true, subtree: true });
         function button(id, label, action, parent = body) {
             const el = document.createElement('button');
             el.id = id; el.type = 'button'; el.textContent = label;
@@ -308,7 +354,7 @@
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
         document.addEventListener('keydown', event => {
-            if (document.querySelector('#nr-settings[open]')) return;
+            if (document.querySelector('#nr-settings[open], #nr-directory[open]')) return;
             if (!enabled || event.target.closest('input,textarea,select,[contenteditable="true"],dialog,.popup') || event.ctrlKey || event.altKey || event.metaKey) return;
             if (event.key === 'Escape') { setEnabled(false); return; }
             if (body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')) return;
