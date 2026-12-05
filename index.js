@@ -6,6 +6,7 @@
         let enabled = false, active = null, page = 0, frame = 0;
         let turning = null;
         let activeIndex = 0;
+        let appearance;
         const versionIds = new WeakMap();
         function syncVersions(mes) {
             const context = window.SillyTavern?.getContext?.();
@@ -58,7 +59,8 @@
             el.className = 'nr-ui'; el.addEventListener('click', action);
             parent.append(el); return el;
         }
-        const toggle = button('nr-toggle', '书 · 阅读', () => setEnabled(!enabled));
+        const toggle = button('nr-toggle', '阅读模式', () => setEnabled(!enabled), document.querySelector('#sheld') || chat.parentElement);
+        button('nr-appearance', '阅读设置', () => appearance?.open());
         const top = button('nr-top', '⌄', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '写下后续 · ⌃', () => bar('bottom'));
@@ -96,7 +98,7 @@
             cancelTurn();
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
-            toggle.textContent = value ? '退出阅读' : '书 · 阅读';
+            toggle.textContent = value ? '退出阅读' : '阅读模式';
             toggle.setAttribute('aria-pressed', String(value));
             if (value) sync();
             else {
@@ -280,6 +282,7 @@
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
         document.addEventListener('keydown', event => {
+            if (document.querySelector('#nr-settings[open]')) return;
             if (!enabled || event.target.closest('input,textarea,select,[contenteditable="true"],dialog,.popup') || event.ctrlKey || event.altKey || event.metaKey) return;
             if (event.key === 'Escape') { setEnabled(false); return; }
             if (body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')) return;
@@ -302,6 +305,15 @@
             const fraction = (event.clientX - rect.left) / rect.width;
             if (fraction < .35) turn(-1);
             else if (fraction > .65) turn(1);
+            else { cancelTurn(); appearance?.open(); }
+        });
+        import('./settings.js').then(module => module.initializeSettings({
+            refresh: () => { cancelTurn(); schedule(); },
+            setReading: setEnabled,
+            isReading: () => enabled,
+            chat,
+        })).then(controller => { appearance = controller; }).catch(error => {
+            console.error('[Novel Reader] 阅读设置加载失败', error);
         });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });

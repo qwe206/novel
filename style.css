@@ -60,7 +60,7 @@ body.nr-reading #chat .nr-tools .mes_text { height: auto !important; column-widt
 body.nr-reading:not(.nr-top-open) #top-bar,
 body.nr-reading:not(.nr-top-open) #top-settings-holder,
 body.nr-reading:not(.nr-top-open) #chat > :not(.mes),
-body.nr-reading:not(.nr-top-open) #sheld > :not(#chat):not(#form_sheld):not(#send_form) { visibility: hidden !important; pointer-events: none !important; }
+body.nr-reading:not(.nr-top-open) #sheld > :not(#chat):not(#form_sheld):not(#send_form):not(#nr-toggle) { visibility: hidden !important; pointer-events: none !important; }
 body.nr-reading:not(.nr-bottom-open) #form_sheld,
 body.nr-reading:not(.nr-bottom-open) #send_form { display: none !important; }
 body.nr-reading.nr-bottom-open #form_sheld { display: block !important; position: static !important; }
@@ -271,3 +271,68 @@ body.nr-reading #nr-chapter-heading {
     body.nr-reading { --nr-reading-width: 100%; }
     body.nr-reading #nr-chapter-heading { width: calc(100% - 48px); }
 }
+
+/* Keep the entry above ST's mobile composer and theme stacking contexts. */
+body:not(.nr-reading) #nr-toggle {
+    display: block !important;
+    position: absolute !important;
+    top: 12px !important;
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 30 !important;
+    min-width: 76px;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+}
+body:not(.nr-reading) #sheld:has(> #nr-toggle) { isolation: isolate; }
+body.nr-reading:not(.nr-top-open) #sheld > #nr-toggle {
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+body.nr-reading { --nr-side-space: clamp(28px, 5vw, 64px); }
+body.nr-reading #chat {
+    padding-left: calc(var(--nr-side-space) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--nr-side-space) + env(safe-area-inset-right, 0px)) !important;
+}
+body.nr-reading #nr-chapter-heading {
+    width: min(calc(100% - 2 * var(--nr-side-space) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), var(--sheldWidth, 900px));
+}
+@media(max-width: 600px) {
+    body.nr-reading #nr-chapter-heading {
+        width: calc(100% - 2 * var(--nr-side-space) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    }
+}
+
+/* Personal reading appearance and accessible settings dialog. */
+body.nr-reading #chat { background: var(--nr-paper) var(--nr-background-image, none) center / cover no-repeat !important; }
+body.nr-reading #chat .mes_text,
+body.nr-reading #nr-chapter-heading { font-family: var(--nr-font, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif) !important; }
+body.nr-reading #chat .mes_text { color: var(--nr-ink) !important; }
+body.nr-reading .nr-paper-leaf { background: var(--nr-paper) var(--nr-background-image, none) center / cover no-repeat; }
+body.nr-reading #nr-footer, body.nr-reading #nr-toggle, body.nr-reading #nr-appearance { color: var(--nr-ink); background-color: var(--nr-paper); }
+body.nr-entry-hidden:not(.nr-reading) #sheld > #nr-toggle { display: none !important; }
+#nr-appearance { display: none; }
+body.nr-reading #nr-appearance { display: none !important; }
+body.nr-reading.nr-top-open #nr-appearance,
+body.nr-reading.nr-bottom-open #nr-appearance { display: block !important; position: fixed; bottom: calc(var(--nr-composer-height, 0px) + 8px); left: 12px; z-index: 110; min-height: 44px; padding: 8px 12px; border: 1px solid #b5a78e; border-radius: 4px; }
+#nr-settings { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow: auto; border: 1px solid #b5a78e; border-radius: 12px; background: #f3eddf; color: #39362f; font: 14px/1.6 system-ui, sans-serif; text-shadow: none; }
+#nr-settings::backdrop { background: rgb(20 18 14 / 45%); }
+#nr-settings .nr-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+#nr-settings h2 { font: 600 20px/1.4 system-ui, sans-serif; margin: 0; color: inherit; }
+#nr-settings label { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; color: inherit; }
+#nr-settings button { min-height: 44px; padding: 8px 12px; background: #e7dcc6; color: #39362f; border: 1px solid #b5a78e; border-radius: 6px; cursor: pointer; font: inherit; }
+#nr-settings input { box-sizing: border-box; max-width: 100%; min-width: 0; font: inherit; color: #39362f; }
+#nr-settings input[type=url] { width: 100%; padding: 10px; background: #fffaf0; border: 1px solid #b5a78e; border-radius: 4px; }
+#nr-settings input[type=color] { width: 100%; height: 44px; padding: 2px; }
+#nr-settings .nr-color-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+#nr-settings .nr-hide-entry { flex-direction: row; align-items: center; }
+#nr-settings .nr-settings-help { font-size: 12px; color: #65563f; }
+#nr-settings .nr-settings-status { min-height: 1.6em; font-size: 12px; overflow-wrap: anywhere; }
+#nr-settings .nr-settings-primary { width: 100%; background: #554a3c; color: #fffaf0; }
+#nr-settings :focus-visible { outline: 2px solid #78552f; outline-offset: 3px; }
