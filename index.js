@@ -246,19 +246,27 @@
         function bar(which) {
             cancelTurn();
             const open = body.classList.toggle(`nr-${which}-open`);
+            if (which === 'bottom') layout();
             (which === 'top' ? top : bottom).setAttribute('aria-expanded', String(open));
             schedule();
         }
-        let composerHome = null, composerHost = null;
+        const composerDock = document.createElement('div');
+        composerDock.id = 'nr-composer-dock';
+        body.append(composerDock);
+        let composerHome = null, composerForm = null;
         function mountComposer() {
-            const host = document.querySelector('#form_sheld');
-            if (!host || host.parentElement === body) return;
+            const form = document.querySelector('#send_form');
+            if (!form || form === composerForm) return;
             composerHome = document.createComment('novel-reader composer home');
-            host.before(composerHome); composerHost = host; body.append(host);
+            form.before(composerHome);
+            composerForm = form;
+            composerDock.append(form);
         }
         function restoreComposer() {
-            if (composerHome?.isConnected && composerHost) composerHome.replaceWith(composerHost);
-            composerHome = null; composerHost = null;
+            if (composerHome?.isConnected && composerForm) composerHome.replaceWith(composerForm);
+            else if (composerForm) document.querySelector('#form_sheld')?.append(composerForm);
+            composerHome = null;
+            composerForm = null;
         }
         function setEnabled(value) {
             cancelTurn();
@@ -266,7 +274,7 @@
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
             if (!value && info.open) info.close();
-            if (value) { mountComposer(); sync(); }
+            if (value) sync();
             else {
                 restoreComposer();
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
@@ -297,9 +305,9 @@
             const viewHeight = vv?.height || innerHeight;
             const nativeBottom = Math.max(0, ...['#top-bar', '#top-settings-holder'].map(selector => {
                 const rect = document.querySelector(selector)?.getBoundingClientRect();
-                return rect && rect.height < viewHeight * .3 ? rect.bottom : 0;
+                return rect && rect.height > 0 && rect.height < viewHeight * .45 ? rect.bottom : 0;
             }));
-            const headerTop = Math.max(viewTop + 48, nativeBottom + 12);
+            const headerTop = Math.max(viewTop, nativeBottom) - chat.getBoundingClientRect().top;
             chat.style.setProperty('--nr-header-start', `${headerTop}px`);
             const panelLeft = innerWidth * Number(body.style.getPropertyValue('--nr-native-left-ratio') || 0);
             const panelWidth = innerWidth * Number(body.style.getPropertyValue('--nr-native-width-ratio') || 1);
@@ -312,11 +320,13 @@
         }
         function layout() {
             if (!enabled) return;
+            if (body.classList.contains('nr-bottom-open')) mountComposer();
+            else restoreComposer();
             positionControls();
             updateChapterHeading();
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
-            const composer = document.querySelector('#send_form');
+            const composer = composerForm;
             const reserve = 0;
             chat.style.setProperty('--nr-composer-space', `${reserve}px`);
             const composerHeight = body.classList.contains('nr-bottom-open') && composer
@@ -528,6 +538,8 @@
         }
         const schedule = () => { if (enabled && !frame) frame = requestAnimationFrame(sync); };
         if (nativePanel) new ResizeObserver(measureNativePanel).observe(nativePanel);
+        const topBarObserver = new ResizeObserver(schedule);
+        document.querySelectorAll('#top-bar, #top-settings-holder').forEach(element => topBarObserver.observe(element));
         const context = window.SillyTavern?.getContext?.();
         for (const name of ['MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'CHAT_CHANGED']) {
             const event = context?.eventTypes?.[name];
