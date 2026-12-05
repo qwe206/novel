@@ -566,3 +566,10 @@ body.nr-reading #chat .mes_text .nr-page-block { display: block !important; posi
 body.nr-reading #chat .mes_text pre.nr-page-block { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 body.nr-reading #chat .mes_text table.nr-page-block { display: table !important; width: 100% !important; table-layout: fixed; }
 body.nr-reading #chat .mes_text .nr-page-block p { break-inside: auto !important; }
+
+body.nr-reading.nr-top-open #nr-chapter-heading { visibility: visible; }
+body.nr-reading #nr-bottom { display: grid !important; place-items: center; left: calc(50% - 26px) !important; width: 52px !important; height: 40px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important; background: var(--nr-paper) !important; border: 1px solid color-mix(in srgb, var(--nr-ink) 20%, transparent) !important; border-radius: 20px; color: var(--nr-ink) !important; }
+body.nr-reading.nr-bottom-open #nr-bottom { bottom: calc(var(--nr-composer-height, 0px) + 90px) !important; }
+body.nr-reading.nr-bottom-open #nr-bottom svg { transform: rotate(180deg); }
+body.nr-reading #chat .nr-viewport { touch-action: pan-y; }
+body.nr-reading.nr-bottom-open #nr-bottom { display: grid !important; }

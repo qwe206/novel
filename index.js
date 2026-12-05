@@ -188,6 +188,7 @@
         const top = button('nr-top', '', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '', () => bar('bottom'));
+        bottom.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         bottom.setAttribute('aria-label', '展开或收起输入栏');
         const prev = button('nr-prev', '', () => turn(-1));
         prev.setAttribute('aria-label', '上一页');
@@ -302,7 +303,7 @@
         function cancelTurn() {
             if (!turning) return;
             const current = turning; turning = null;
-            current.animation?.cancel(); current.layer.remove();
+            current.animation?.cancel(); current.layer.remove(); current.rollback?.();
         }
         function paperSnapshot() {
             const source = viewport();
@@ -334,7 +335,7 @@
             copy.scrollLeft = source.scrollLeft;
             return { layer, leaf };
         }
-        function turn(direction) {
+        function turn(direction, interactive = false) {
             if (!enabled || turning || active?.querySelector('textarea')) return;
             if (active?.classList.contains('nr-tools')) return;
             if (body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')) {
@@ -343,6 +344,7 @@
             const list = messages();
             const sameChapter = page + direction >= 0 && page + direction < pages();
             if (!sameChapter && !list[list.indexOf(active) + direction]) return;
+            const original = { active, page };
             const mode = body.dataset.nrFlip || 'curl';
             const reduce = mode === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
             const before = !reduce && (direction > 0 || mode === 'slide' || mode === 'vertical') ? paperSnapshot() : null;
@@ -384,9 +386,7 @@
             const current = { ...snapshot, animation: { cancel: () => cancelAnimationFrame(request) } };
             turning = current;
             const started = performance.now();
-            function render(now) {
-                const t = Math.min(1, (now - started) / 340);
-                const eased = 1 - Math.pow(1 - t, 3);
+            function paint(eased) {
                 const x = Math.round(width * (direction > 0 ? 1 - eased : eased));
                 const shift = x - width;
                 mask.style.transform = 'translate3d(' + shift + 'px,0,0)';
@@ -396,11 +396,72 @@
                 fold.style.transform = 'translate3d(' + x + 'px,0,0)';
                 const flapWidth = Math.min(width - x, Math.max(20, (width - x) * .36 + 14));
                 flap.style.transform = 'scaleX(' + flapWidth / 100 + ')';
+            }
+            function render(now) {
+                const t = Math.min(1, (now - started) / 260);
+                paint(1 - Math.pow(1 - t, 3));
                 if (t < 1) request = requestAnimationFrame(render);
                 else { current.layer.remove(); if (turning === current) turning = null; }
             }
-            render(started);
+            if (interactive) {
+                current.rollback = () => {
+                    if (original.active?.isConnected) { select(original.active); page = original.page; layout(); }
+                };
+                current.dragTo = paint;
+                current.finish = (from, commit) => {
+                    const begin = performance.now();
+                    const animate = now => {
+                        const t = Math.min(1, (now - begin) / 180);
+                        paint(from + ((commit ? 1 : 0) - from) * (1 - Math.pow(1 - t, 3)));
+                        if (t < 1) request = requestAnimationFrame(animate);
+                        else {
+                            current.layer.remove();
+                            if (turning === current) turning = null;
+                            if (!commit) current.rollback();
+                            current.rollback = null;
+                        }
+                    };
+                    request = requestAnimationFrame(animate);
+                };
+                paint(0);
+            } else render(started);
         }
+        let drag = null, suppressTapUntil = 0;
+        chat.addEventListener('pointerdown', event => {
+            if (!enabled || turning || !event.isPrimary || event.button !== 0 || body.dataset.nrFlip !== 'curl'
+                || body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')
+                || matchMedia('(prefers-reduced-motion: reduce)').matches
+                || event.target.closest('button,a,input,textarea,select,summary,iframe,[contenteditable="true"]')) return;
+            const rect = viewport()?.getBoundingClientRect();
+            if (!rect || event.clientY < rect.top || event.clientY > rect.bottom) return;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: rect.width, value: 0 };
+        });
+        chat.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            if (!drag.direction) {
+                if (Math.abs(event.clientY - drag.y) > 12 && Math.abs(dx) < 12) { drag = null; return; }
+                if (Math.abs(dx) < 12) return;
+                drag.direction = dx < 0 ? 1 : -1;
+                turn(drag.direction, true);
+                if (!turning?.dragTo) { drag = null; return; }
+                chat.setPointerCapture(event.pointerId);
+            }
+            drag.value = Math.max(0, Math.min(1, -dx * drag.direction / drag.width));
+            turning?.dragTo?.(drag.value);
+            event.preventDefault();
+        });
+        function finishDrag(event) {
+            if (!drag || drag.id !== event.pointerId) return;
+            if (drag.direction) {
+                suppressTapUntil = performance.now() + 500;
+                turning?.finish?.(drag.value, event.type === 'pointerup' && drag.value >= .35);
+            }
+            drag = null;
+        }
+        chat.addEventListener('pointerup', finishDrag);
+        chat.addEventListener('pointercancel', finishDrag);
+
         function sync() {
             frame = 0;
             if (!enabled) return;
@@ -472,6 +533,7 @@
             }
         });
         chat.addEventListener('click', event => {
+            if (performance.now() < suppressTapUntil || event.clientY < 90) return;
             if (!enabled || active?.classList.contains('nr-tools') || event.target.closest('#show_more_messages,a,button,input,textarea,summary,select,video,audio,iframe,[contenteditable="true"]') || window.getSelection()?.toString()) return;
             const barsOpen = body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open');
             body.classList.remove('nr-top-open', 'nr-bottom-open');
@@ -481,7 +543,6 @@
             if (barsOpen) return;
             const rect = chat.getBoundingClientRect();
             const vertical = (event.clientY - rect.top) / rect.height;
-            if (vertical < .12) { bar('top'); return; }
             if (vertical > .88) { bar('bottom'); return; }
             const fraction = (event.clientX - rect.left) / rect.width;
             if (fraction < .35) turn(-1);
