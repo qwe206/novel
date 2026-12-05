@@ -573,3 +573,13 @@ body.nr-reading.nr-bottom-open #nr-bottom { bottom: calc(var(--nr-composer-heigh
 body.nr-reading.nr-bottom-open #nr-bottom svg { transform: rotate(180deg); }
 body.nr-reading #chat .nr-viewport { touch-action: pan-y; }
 body.nr-reading.nr-bottom-open #nr-bottom { display: grid !important; }
+
+/* Header is a normal-flow row inside the reading measure. */
+#nr-reading-header { display: none; }
+body.nr-reading #chat { display: grid !important; grid-template-rows: auto minmax(0, 1fr); row-gap: 12px; padding-top: var(--nr-header-start, 48px) !important; }
+body.nr-reading #chat > #nr-reading-header { display: flex !important; visibility: visible !important; pointer-events: auto !important; align-items: center; gap: 12px; width: var(--nr-reading-width, 100%); max-width: 100%; min-width: 0; margin: 0 auto; }
+body.nr-reading #chat #nr-reading-header #nr-chapter-heading { position: static !important; inset: auto !important; transform: none !important; width: auto !important; max-width: none !important; height: auto; flex: 1; min-width: 0; margin: 0; }
+#nr-header-info { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: var(--nr-ink); opacity: .55; cursor: pointer; }
+#nr-header-info svg { width: 22px; height: 22px; fill: currentColor; }
+body.nr-reading #nr-bottom { visibility: visible !important; opacity: 1 !important; z-index: 2147483000 !important; min-height: 44px !important; transform: none !important; pointer-events: auto !important; }
+body.nr-reading #nr-bottom svg { display: block !important; visibility: visible !important; width: 18px !important; height: 18px !important; }

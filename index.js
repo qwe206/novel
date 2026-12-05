@@ -224,7 +224,14 @@
         const chapterHeading = document.createElement('div');
         chapterHeading.id = 'nr-chapter-heading';
         chapterHeading.className = 'nr-ui';
-        body.append(chapterHeading);
+        const readingHeader = document.createElement('div');
+        readingHeader.id = 'nr-reading-header';
+        const infoButton = document.createElement('button');
+        infoButton.type = 'button'; infoButton.id = 'nr-header-info';
+        infoButton.setAttribute('aria-label', '查看计时、Token 数与思维链');
+        infoButton.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+        infoButton.addEventListener('click', event => { event.stopPropagation(); if (active) openInfo(active); });
+        readingHeader.append(chapterHeading, infoButton); chat.prepend(readingHeader);
         function updateChapterHeading() {
             if (!active) { chapterHeading.textContent = ''; return; }
             const context = window.SillyTavern?.getContext?.();
@@ -271,8 +278,29 @@
             const v = viewport();
             return v ? Math.max(1, Math.ceil((v.scrollWidth + 39) / (v.clientWidth + 40))) : 1;
         }
+        function positionControls() {
+            if (!enabled) return;
+            const vv = window.visualViewport;
+            const viewTop = vv?.offsetTop || 0;
+            const viewHeight = vv?.height || innerHeight;
+            const nativeBottom = Math.max(0, ...['#top-bar', '#top-settings-holder'].map(selector => {
+                const rect = document.querySelector(selector)?.getBoundingClientRect();
+                return rect && rect.height < viewHeight * .3 ? rect.bottom : 0;
+            }));
+            const headerTop = Math.max(viewTop + 48, nativeBottom + 12);
+            chat.style.setProperty('--nr-header-start', `${headerTop}px`);
+            const panelLeft = innerWidth * Number(body.style.getPropertyValue('--nr-native-left-ratio') || 0);
+            const panelWidth = innerWidth * Number(body.style.getPropertyValue('--nr-native-width-ratio') || 1);
+            const composer = body.classList.contains('nr-bottom-open') ? document.querySelector('#send_form') : null;
+            const footerHeight = body.classList.contains('nr-bottom-open') ? footer.getBoundingClientRect().height : 0;
+            const bottomEdge = composer ? Math.min(viewTop + viewHeight, composer.getBoundingClientRect().top - footerHeight - 12) : viewTop + viewHeight - 16;
+            bottom.style.setProperty('top', `${Math.max(viewTop + 48, bottomEdge - 44)}px`, 'important');
+            bottom.style.setProperty('bottom', 'auto', 'important');
+            bottom.style.setProperty('left', `${Math.max(8, Math.min(innerWidth - 60, panelLeft + panelWidth / 2 - 26))}px`, 'important');
+        }
         function layout() {
             if (!enabled) return;
+            positionControls();
             updateChapterHeading();
             const v = viewport();
             const toolsOpen = active?.classList.contains('nr-tools');
@@ -477,19 +505,8 @@
                 for (const block of text?.querySelectorAll('div,section,article,blockquote,pre,table,details') || []) {
                     block.classList.add('nr-page-block');
                 }
-                if (!mes.querySelector('.nr-tools-toggle')) {
-                    const b = document.createElement('button'); b.type = 'button';
-                    b.className = 'nr-tools-toggle';
-                    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
-                    b.setAttribute('aria-label', '查看计时、Token 数与思维链');
-                    b.title = '查看计时、Token 数与思维链';
-                    b.addEventListener('click', event => {
-                        event.stopPropagation();
-                        openInfo(mes);
-                    });
-                    mes.prepend(b);
-                }
             }
+
             if (!list.includes(active)) {
                 cancelTurn();
                 select(list[Math.min(activeIndex, list.length - 1)] || null);
@@ -519,6 +536,7 @@
         new ResizeObserver(schedule).observe(chat);
         const composer = document.querySelector('#send_form');
         if (composer) new ResizeObserver(schedule).observe(composer);
+        window.visualViewport?.addEventListener('scroll', positionControls);
         window.visualViewport?.addEventListener('resize', () => { cancelTurn(); schedule(); });
         window.addEventListener('resize', () => { cancelTurn(); schedule(); });
         chat.addEventListener('load', schedule, true);
@@ -533,7 +551,7 @@
             }
         });
         chat.addEventListener('click', event => {
-            if (performance.now() < suppressTapUntil || event.clientY < 90) return;
+            if (performance.now() < suppressTapUntil || event.target.closest('#nr-reading-header') || event.clientY < readingHeader.getBoundingClientRect().bottom) return;
             if (!enabled || active?.classList.contains('nr-tools') || event.target.closest('#show_more_messages,a,button,input,textarea,summary,select,video,audio,iframe,[contenteditable="true"]') || window.getSelection()?.toString()) return;
             const barsOpen = body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open');
             body.classList.remove('nr-top-open', 'nr-bottom-open');
