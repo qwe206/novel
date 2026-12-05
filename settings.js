@@ -192,12 +192,18 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
     const settingsEntry = document.createElement('button');
     settingsEntry.type = 'button'; settingsEntry.textContent = '小说阅读设置';
     settingsEntry.className = 'menu_button'; settingsEntry.addEventListener('click', open);
-    const wandEntry = document.createElement('button');
+    const wandEntry = document.createElement('div');
     wandEntry.id = 'nr-wand-settings';
-    wandEntry.type = 'button';
+    wandEntry.setAttribute('role', 'button');
+    wandEntry.tabIndex = 0;
     wandEntry.className = 'list-group-item flex-container flexGap5';
-    wandEntry.innerHTML = '<i class="fa-solid fa-book-open fa-fw" aria-hidden="true"></i><span>阅读设置</span>';
+    wandEntry.innerHTML = '<div class="fa-solid fa-book-open extensionsMenuExtensionButton" aria-hidden="true"></div><span>阅读设置</span>';
     wandEntry.addEventListener('click', open);
+    wandEntry.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault(); wandEntry.click();
+        }
+    });
     const mount = () => {
         const target = document.querySelector('#extensions_settings');
         if (target && !settingsEntry.isConnected) target.append(settingsEntry);

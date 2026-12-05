@@ -336,7 +336,7 @@ body.nr-reading.nr-bottom-open #nr-appearance { display: block !important; posit
 #nr-settings .nr-settings-status { min-height: 1.6em; font-size: 12px; overflow-wrap: anywhere; }
 #nr-settings .nr-settings-primary { width: 100%; background: #554a3c; color: #fffaf0; }
 #nr-settings :focus-visible { outline: 2px solid #78552f; outline-offset: 3px; }
-body.nr-reading #extensionsMenu { z-index: 120 !important; } #nr-wand-settings { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+body.nr-reading #extensionsMenu { z-index: 120 !important; } 
 /* User-controlled typography, with safe-area space added outside the chosen margins. */
 body.nr-reading #chat {
     padding-top: calc(var(--nr-top-space, 24px) + 38px + env(safe-area-inset-top, 0px)) !important;
@@ -397,7 +397,7 @@ body.nr-reading #chat .mes.nr-active > .nr-tools-toggle:focus-visible,
 body.nr-reading #chat .mes.nr-active > .nr-tools-toggle[aria-expanded=true] { opacity: .85; }
 body.nr-reading #chat .mes.nr-active > .nr-tools-toggle:focus-visible { outline: 2px solid var(--nr-ink); outline-offset: -4px; }
 /* Quiet, borderless reading controls. */
-#nr-wand-settings { appearance: none; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 8px 12px; }
+
 #nr-settings {
     width: min(480px, calc(100vw - 24px));
     max-height: min(820px, calc(100dvh - 32px));
@@ -444,3 +444,4 @@ body.nr-reading #chat .mes.nr-active > .nr-tools-toggle:focus-visible { outline:
 #nr-settings :focus-visible { outline: 2px solid #78552f !important; outline-offset: 3px; }
 #nr-settings .nr-settings-status:empty { display: none; }
 @media(max-width:600px) { #nr-settings { padding: 20px; border-radius: 12px; } #nr-settings .nr-palette-list { gap: 6px; } }
+
