@@ -520,3 +520,18 @@ body.nr-reading #nr-footer {
 #nr-settings .nr-dialog-close, #nr-directory .nr-dialog-close, #nr-message-info .nr-dialog-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: inherit; box-shadow: none; border-radius: 50%; cursor: pointer; }
 #nr-settings .nr-dialog-close span, #nr-directory .nr-dialog-close span, #nr-message-info .nr-dialog-close span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); font: 24px/1 Arial, sans-serif; }
 #nr-settings .nr-dialog-close:hover span, #nr-directory .nr-dialog-close:hover span, #nr-message-info .nr-dialog-close:hover span { background: color-mix(in srgb, currentColor 16%, transparent); }
+/* Hide dialog chrome without disabling wheel, touch or keyboard scrolling. */
+#nr-settings, #nr-directory, #nr-message-info { scrollbar-width: none; }
+#nr-settings::-webkit-scrollbar, #nr-directory::-webkit-scrollbar, #nr-message-info::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Reasoning keeps a quiet, theme-aware scroll indicator. */
+#nr-message-info .nr-reasoning-content { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nr-ink, #39362f) 28%, transparent) transparent; }
+#nr-message-info .nr-reasoning-content:hover { scrollbar-color: color-mix(in srgb, var(--nr-ink, #39362f) 42%, transparent) transparent; }
+@supports selector(::-webkit-scrollbar) {
+    #nr-message-info .nr-reasoning-content { scrollbar-width: auto; scrollbar-color: auto; }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar { width: 5px; height: 5px; }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar-track { background: transparent; border: 0; box-shadow: none; }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--nr-ink, #39362f) 28%, transparent); border: 0; border-radius: 8px; box-shadow: none; }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--nr-ink, #39362f) 42%, transparent); }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    #nr-message-info .nr-reasoning-content::-webkit-scrollbar-corner { background: transparent; }
+}
