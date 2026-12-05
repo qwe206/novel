@@ -52,14 +52,61 @@
         }
         const body = document.body;
         const messages = () => [...chat.querySelectorAll('.mes[mesid]')];
+        const info = document.createElement('dialog');
+        info.id = 'nr-message-info';
+        info.setAttribute('aria-labelledby', 'nr-info-title');
+        info.innerHTML = '<header><h2 id="nr-info-title">消息信息</h2><button type="button" aria-label="关闭消息信息">关闭</button></header><dl><div><dt>计时</dt><dd data-timer>暂无数据</dd></div><div><dt>Token 数</dt><dd data-tokens>暂无数据</dd></div></dl><h3>思维链 <small data-state></small></h3><div class="nr-reasoning-content" tabindex="0" role="region" aria-label="思维链内容"></div>';
+        body.append(info);
+        let infoMessage = null, infoTimer = null;
+        const write = (element, text) => { if (element.textContent !== text) element.textContent = text; };
+        function refreshInfo() {
+            if (!info.open || !enabled || !infoMessage?.isConnected) { info.close(); return; }
+            const message = window.SillyTavern?.getContext?.()?.chat?.[Number(infoMessage.getAttribute('mesid'))];
+            const timer = infoMessage.querySelector('.mes_timer');
+            let timerText = timer?.textContent?.trim();
+            if (!timerText && message?.gen_started && message?.gen_finished) {
+                const elapsed = new Date(message.gen_finished) - new Date(message.gen_started);
+                if (Number.isFinite(elapsed) && elapsed >= 0) timerText = `${(elapsed / 1000).toFixed(1)} 秒`;
+            }
+            write(info.querySelector('[data-timer]'), timerText || '暂无数据');
+            const tokens = infoMessage.querySelector('.tokenCounterDisplay')?.textContent?.trim();
+            write(info.querySelector('[data-tokens]'), tokens || (message?.extra?.token_count != null ? String(message.extra.token_count) : '暂无数据'));
+            const thinking = infoMessage.dataset.reasoningState === 'thinking';
+            write(info.querySelector('[data-state]'), thinking ? '正在输出…' : '');
+            // Read only reasoning exposed by ST; never copy themed markup or controls.
+            const nativeText = infoMessage.querySelector('.mes_reasoning')?.textContent;
+            const reasoning = nativeText?.trim() || message?.extra?.reasoning || '';
+            const content = info.querySelector('.nr-reasoning-content');
+            const follow = content.scrollHeight - content.clientHeight - content.scrollTop < 32;
+            write(content, String(reasoning || (thinking ? '等待思维链内容…' : '此回复暂无可显示的思维链。')));
+            if (follow) content.scrollTop = content.scrollHeight;
+        }
+        info.querySelector('button').addEventListener('click', () => info.close());
+        info.addEventListener('close', () => { clearInterval(infoTimer); infoTimer = null; infoMessage = null; });
+        function openInfo(mes) {
+            cancelTurn(); infoMessage = mes;
+            if (!info.open) info.showModal();
+            info.querySelector('.nr-reasoning-content').scrollTop = 0;
+            refreshInfo();
+            clearInterval(infoTimer);
+            infoTimer = setInterval(refreshInfo, 200);
+        }
         const directory = document.createElement('dialog');
         directory.id = 'nr-directory';
         directory.setAttribute('aria-label', '阅读目录');
-        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close>关闭</button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><nav aria-label="章节列表"></nav>';
+        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close>关闭</button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><button type="button" data-load-earlier>加载更早的消息</button><p data-load-status role="status"></p><nav aria-label="章节列表"></nav>';
         body.append(directory);
         directory.querySelector('[data-close]').addEventListener('click', () => directory.close());
-        function openDirectory() {
-            cancelTurn();
+        const loadEarlier = directory.querySelector('[data-load-earlier]');
+        const loadStatus = directory.querySelector('[data-load-status]');
+        let loadingEarlier = false, loadTimeout = null, directorySignature = '';
+        const loadedSignature = () => messages().map(m => m.getAttribute('mesid')).join(',');
+        function updateLoadControl() {
+            const native = chat.querySelector('#show_more_messages');
+            loadEarlier.disabled = loadingEarlier || !native || native.matches(':disabled,[aria-disabled="true"],.disabled');
+            loadEarlier.textContent = loadingEarlier ? '正在加载…' : native ? '加载更早的消息' : '没有更早的消息可加载';
+        }
+        function renderDirectory() {
             const list = messages();
             const links = list.map(mes => {
                 const entry = document.createElement('button'); entry.type = 'button';
@@ -80,9 +127,50 @@
             });
             directory.querySelector('nav').replaceChildren(...links);
             if (!links.length) directory.querySelector('nav').textContent = '打开一段聊天后即可查看目录。';
+            directorySignature = loadedSignature();
+            updateLoadControl();
+        }
+        function openDirectory() {
+            cancelTurn();
+            renderDirectory();
             if (!directory.open) directory.showModal();
             directory.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
         }
+        loadEarlier.addEventListener('click', () => {
+            const native = chat.querySelector('#show_more_messages');
+            if (loadingEarlier || !native || loadEarlier.disabled) return;
+            loadingEarlier = true;
+            const before = messages().length;
+            loadStatus.textContent = '正在调用 ST 加载更早的消息…';
+            updateLoadControl();
+            // Native click preserves ST's configured batch size and its own events.
+            native.click();
+            const finish = () => {
+                loadingEarlier = false; clearTimeout(loadTimeout); loadTimeout = null;
+                renderDirectory();
+                const added = messages().length - before;
+                loadStatus.textContent = added > 0 ? `已加载 ${added} 条更早的消息。` : '暂未加载到更多消息，可以稍后重试。';
+                schedule();
+            };
+            if (messages().length !== before) finish();
+            else loadTimeout = setTimeout(finish, 5000);
+        });
+        new MutationObserver(() => {
+            if (!directory.open) return;
+            const signature = loadedSignature();
+            if (signature !== directorySignature) {
+                const scroll = directory.scrollTop;
+                if (loadingEarlier) {
+                    loadingEarlier = false; clearTimeout(loadTimeout); loadTimeout = null;
+                    loadStatus.textContent = '已更新已加载的楼层。';
+                }
+                renderDirectory(); directory.scrollTop = scroll;
+            } else updateLoadControl();
+        }).observe(chat, { childList: true });
+        directory.addEventListener('close', () => {
+            clearTimeout(loadTimeout); loadTimeout = null; loadingEarlier = false;
+            loadStatus.textContent = '';
+        });
         function button(id, label, action, parent = body) {
             const el = document.createElement('button');
             el.id = id; el.type = 'button'; el.textContent = label;
@@ -157,6 +245,7 @@
             if (value) measureNativePanel();
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
+            if (!value && info.open) info.close();
             if (value) sync();
             else {
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
@@ -324,18 +413,11 @@
                 if (!mes.querySelector('.nr-tools-toggle')) {
                     const b = document.createElement('button'); b.type = 'button';
                     b.className = 'nr-tools-toggle'; b.textContent = '···';
-                    b.setAttribute('aria-label', '回到原生界面查看本章信息与编辑');
-                    b.title = '回到原生界面查看信息与编辑';
+                    b.setAttribute('aria-label', '查看计时、Token 数与思维链');
+                    b.title = '查看计时、Token 数与思维链';
                     b.addEventListener('click', event => {
                         event.stopPropagation();
-                        active = mes;
-                        activeIndex = messages().indexOf(mes);
-                        setEnabled(false);
-                        // Let the native theme render its own message controls without reader CSS.
-                        requestAnimationFrame(() => {
-                            if (!mes.isConnected) return;
-                            mes.scrollIntoView({ block: 'start', behavior: 'instant' });
-                        });
+                        openInfo(mes);
                     });
                     mes.prepend(b);
                 }
@@ -353,6 +435,8 @@
             const event = context?.eventTypes?.[name];
             if (event) context.eventSource?.on(event, (messageId) => {
                 if (name === 'CHAT_CHANGED') {
+                    if (info.open) info.close();
+                    if (directory.open) directory.close();
                     cancelTurn(); active?.classList.remove('nr-active', 'nr-tools');
                     active = null; activeIndex = 0; page = 0;
                     body.classList.remove('nr-top-open', 'nr-bottom-open');
@@ -371,7 +455,7 @@
         chat.addEventListener('load', schedule, true);
         document.fonts?.ready.then(schedule);
         document.addEventListener('keydown', event => {
-            if (document.querySelector('#nr-settings[open], #nr-directory[open]')) return;
+            if (document.querySelector('#nr-settings[open], #nr-directory[open], #nr-message-info[open]')) return;
             if (!enabled || event.target.closest('input,textarea,select,[contenteditable="true"],dialog,.popup') || event.ctrlKey || event.altKey || event.metaKey) return;
             if (event.key === 'Escape') { setEnabled(false); return; }
             if (body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')) return;
@@ -380,7 +464,7 @@
             }
         });
         chat.addEventListener('click', event => {
-            if (!enabled || active?.classList.contains('nr-tools') || event.target.closest('a,button,input,textarea,summary,select,video,audio,iframe,[contenteditable="true"]') || window.getSelection()?.toString()) return;
+            if (!enabled || active?.classList.contains('nr-tools') || event.target.closest('#show_more_messages,a,button,input,textarea,summary,select,video,audio,iframe,[contenteditable="true"]') || window.getSelection()?.toString()) return;
             const barsOpen = body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open');
             body.classList.remove('nr-top-open', 'nr-bottom-open');
             top.setAttribute('aria-expanded', 'false');

@@ -477,13 +477,15 @@ body.nr-reading #nr-footer {
     gap: 0 12px;
     box-sizing: border-box;
     left: calc(100vw * var(--nr-native-left-ratio, 0) + 100vw * var(--nr-native-width-ratio, 1) / 2);
-    width: min(480px, calc(100vw * var(--nr-native-width-ratio, 1) - 24px));
+    width: calc(100vw * var(--nr-native-width-ratio, 1) - 24px);
     max-width: calc(100vw - 24px);
     padding: 4px 12px;
     border-radius: 8px;
 }
 #nr-footer > span:nth-child(2) { text-align: right; white-space: normal; }
-#nr-directory-button { min-height: 44px; padding: 0 8px; background: transparent; color: inherit; border: 0; box-shadow: none; font: inherit; cursor: pointer; }
+#nr-directory-button { min-height: 44px; min-width: 72px; padding: 0 16px; background: color-mix(in srgb, var(--nr-ink) 9%, var(--nr-paper)); color: inherit; border: 1px solid color-mix(in srgb, var(--nr-ink) 30%, var(--nr-paper)); border-radius: 8px; box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
+#nr-directory-button:hover { background: color-mix(in srgb, var(--nr-ink) 15%, var(--nr-paper)); }
+#nr-directory-button:active { background: color-mix(in srgb, var(--nr-ink) 22%, var(--nr-paper)); }
 #nr-chapter-progress { grid-column: 1 / -1; width: 100%; min-width: 0; height: 32px; margin: 0; padding: 0; accent-color: var(--nr-ink); box-shadow: none; cursor: pointer; }
 #nr-footer :focus-visible { outline: 2px solid var(--nr-ink); outline-offset: 2px; }
 #nr-settings .nr-background-thumb { min-width: 0; width: 100%; overflow: hidden; }
@@ -495,3 +497,20 @@ body.nr-reading #nr-footer {
 #nr-floating-settings[hidden] { display: none !important; }
 #nr-settings .nr-float-option { flex-direction: row; align-items: center; gap: 10px; margin: 24px 0 12px; min-height: 44px; cursor: pointer; }
 #nr-settings .nr-float-option input { width: 18px; height: 18px; accent-color: #554a3c; }
+/* Isolated read-only message information, without native themed controls. */
+#nr-message-info { box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; border: 0; border-radius: 12px; background: var(--nr-paper, #f3eddf); color: var(--nr-ink, #39362f); font: 14px/1.65 system-ui, sans-serif; text-shadow: none; overflow: auto; scrollbar-width: thin; }
+#nr-message-info::backdrop { background: #19171455; }
+#nr-message-info header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#nr-message-info h2 { margin: 0; font: 600 19px/1.5 system-ui, sans-serif; color: inherit; }
+#nr-message-info button { min-height: 44px; border: 0; background: transparent; color: inherit; padding: 8px; font: inherit; cursor: pointer; }
+#nr-message-info dl { display: flex; flex-wrap: wrap; gap: 24px; margin: 20px 0; }
+#nr-message-info dt { opacity: .65; font-size: 12px; }
+#nr-message-info dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+#nr-message-info h3 { margin: 20px 0 12px; font: 600 14px/1.6 system-ui, sans-serif; color: inherit; }
+#nr-message-info small { margin-left: 8px; font-weight: 400; opacity: .65; }
+#nr-message-info .nr-reasoning-content { max-height: 50dvh; min-height: 80px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; padding-right: 8px; }
+#nr-message-info :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#nr-directory [data-load-earlier] { width: 100%; padding: 10px 16px; border: 1px solid #c8bca6; border-radius: 8px; background: #e9e2d7; }
+#nr-directory [data-load-earlier]:disabled { opacity: .55; cursor: default; }
+#nr-directory [data-load-status] { margin: 8px 0; }
+#nr-directory [data-load-status]:empty { display: none; }
