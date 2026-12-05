@@ -91,12 +91,23 @@
             clearInterval(infoTimer);
             infoTimer = setInterval(refreshInfo, 200);
         }
+        function totalChapters(list = messages()) {
+            const ctxLen = window.SillyTavern?.getContext?.()?.chat?.length || 0;
+            const maxFloor = list.reduce((max, el) => Math.max(max, (Number(el.getAttribute('mesid')) || 0) + 1), 0);
+            return Math.max(list.length, ctxLen, maxFloor);
+        }
+        function formatChapterLabel(mes, list = messages()) {
+            if (!mes) return '';
+            return `第 ${mes.getAttribute('mesid')} 章 / 共 ${totalChapters(list)} 章`;
+        }
         const directory = document.createElement('dialog');
         directory.id = 'nr-directory';
         directory.setAttribute('aria-label', '阅读目录');
-        directory.innerHTML = '<header><h2>阅读目录</h2><button type="button" data-close aria-label="关闭目录" class="nr-dialog-close"><span aria-hidden="true">×</span></button></header><p>选择楼层，从该章第一页开始阅读。这里列出当前已加载的消息。</p><button type="button" data-load-earlier>加载更早的消息</button><p data-load-status role="status"></p><nav aria-label="章节列表"></nav>';
+        directory.innerHTML = '<header><h2>阅读目录 <small data-directory-total></small></h2><button type="button" data-close aria-label="关闭目录" class="nr-dialog-close"><span aria-hidden="true">×</span></button></header><p data-directory-summary>选择楼层，从该章第一页开始阅读。</p><button type="button" data-load-earlier>加载更早的消息</button><p data-load-status role="status"></p><nav aria-label="章节列表"></nav>';
         body.append(directory);
         directory.querySelector('[data-close]').addEventListener('click', () => directory.close());
+        const directoryTotal = directory.querySelector('[data-directory-total]');
+        const directorySummary = directory.querySelector('[data-directory-summary]');
         const loadEarlier = directory.querySelector('[data-load-earlier]');
         const loadStatus = directory.querySelector('[data-load-status]');
         let loadingEarlier = false, loadTimeout = null, directorySignature = '';
@@ -108,6 +119,13 @@
         }
         function renderDirectory() {
             const list = messages();
+            const total = totalChapters(list);
+            directoryTotal.textContent = total ? `共 ${total} 章` : '';
+            directorySummary.textContent = !list.length
+                ? '打开一段聊天后即可查看目录。'
+                : list.length < total
+                    ? `共 ${total} 章（当前已加载 ${list.length} 章），选择楼层从第一页开始阅读。`
+                    : `共 ${total} 章，选择楼层从该章第一页开始阅读。`;
             const links = list.map(mes => {
                 const entry = document.createElement('button'); entry.type = 'button';
                 const heading = document.createElement('strong');
@@ -214,9 +232,10 @@
         let seeking = false;
         progress.addEventListener('input', () => {
             seeking = true;
-            const target = messages()[Number(progress.value)];
+            const list = messages();
+            const target = list[Number(progress.value)];
             if (target) {
-                chapters.textContent = `第 ${target.getAttribute('mesid')} 章`;
+                chapters.textContent = formatChapterLabel(target, list);
                 progress.setAttribute('aria-valuetext', chapters.textContent);
             }
         });
@@ -369,8 +388,8 @@
             progress.max = String(Math.max(0, list.length - 1));
             progress.disabled = list.length < 2 || !!active?.querySelector('textarea');
             if (!seeking) progress.value = String(Math.max(0, i));
-            progress.setAttribute('aria-valuetext', `第 ${active?.getAttribute('mesid') || 0} 章`);
-            chapters.textContent = active ? `第 ${active.getAttribute('mesid')} 章` : '';
+            progress.setAttribute('aria-valuetext', formatChapterLabel(active, list) || '第 0 章');
+            chapters.textContent = formatChapterLabel(active, list);
             counter.textContent = toolsOpen ? '消息操作 · 收起后继续阅读' : active ? `${page + 1} / ${pages()} 页` : '打开一段聊天开始阅读';
             prev.disabled = toolsOpen || (i <= 0 && page === 0);
             next.disabled = toolsOpen || !active || (i === list.length - 1 && page >= pages() - 1);
@@ -436,9 +455,45 @@
                 if (target) select(target, direction < 0);
             }
             if (reduce || !before) { before?.layer.remove(); return; }
+            let paint;
+            let snapshot = before;
             if (mode !== 'curl') {
-                let snapshot = before;
-                if (mode === 'cover' && direction < 0) {
+                const after = paperSnapshot();
+                if (!after) { before.layer.remove(); return; }
+                const vertical = mode === 'vertical';
+                const distance = vertical ? after.layer.clientHeight : after.layer.clientWidth;
+                const move = amount => vertical ? `translate3d(0,${amount.toFixed(2)}px,0)` : `translate3d(${amount.toFixed(2)}px,0,0)`;
+                if (mode === 'cover') {
+                    if (direction > 0) {
+                        after.layer.prepend(before.leaf);
+                        after.leaf.before(before.leaf);
+                        // Keep after.leaf beneath before.leaf
+                        after.layer.replaceChildren(after.leaf, before.leaf);
+                        before.leaf.classList.add('nr-cover-leaf');
+                        paint = eased => {
+                            const c = Math.max(0, Math.min(1, eased));
+                            before.leaf.style.transform = move(-c * distance);
+                        };
+                    } else {
+                        after.layer.replaceChildren(before.leaf, after.leaf);
+                        after.leaf.classList.add('nr-cover-leaf');
+                        paint = eased => {
+                            const c = Math.max(0, Math.min(1, eased));
+                            after.leaf.style.transform = move((c - 1) * distance);
+                        };
+                    }
+                } else {
+                    after.layer.replaceChildren(before.leaf, after.leaf);
+                    paint = eased => {
+                        const c = Math.max(0, Math.min(1, eased));
+                        before.leaf.style.transform = move(-direction * c * distance);
+                        after.leaf.style.transform = move(direction * (1 - c) * distance);
+                    };
+                }
+                before.layer.remove();
+                snapshot = after;
+            } else {
+                if (direction < 0) {
                     const after = paperSnapshot();
                     if (after) {
                         after.layer.prepend(before.leaf);
@@ -446,64 +501,38 @@
                         snapshot = after;
                     }
                 }
-                const vertical = mode === 'vertical';
-                const distance = vertical ? snapshot.layer.clientHeight : snapshot.layer.clientWidth;
-                const transform = amount => vertical ? `translate3d(0,${amount}px,0)` : `translate3d(${amount}px,0,0)`;
-                const frames = mode === 'cover' && direction < 0
-                    ? [{ transform: transform(-distance) }, { transform: transform(0) }]
-                    : [{ transform: transform(0) }, { transform: transform(-direction * distance) }];
-                const timing = { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
-                const animations = [snapshot.leaf.animate(frames, timing)];
-                if (mode === 'slide' || vertical) animations.push(chat.animate([
-                    { transform: transform(direction * distance) }, { transform: transform(0) },
-                ], timing));
-                const current = { ...snapshot, animation: { cancel: () => animations.forEach(animation => animation.cancel()) } };
-                turning = current;
-                Promise.all(animations.map(animation => animation.finished)).catch(() => {}).finally(() => {
-                    animations.forEach(animation => animation.cancel());
-                    current.layer.remove(); if (turning === current) turning = null;
-                });
-                return;
+                const width = snapshot.layer.getBoundingClientRect().width;
+                const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
+                snapshot.leaf.before(mask); mask.append(snapshot.leaf);
+                const fold = document.createElement('div'); fold.className = 'nr-curl-fold';
+                fold.innerHTML = '<div class="nr-curl-back-shadow"></div><div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
+                snapshot.layer.append(fold);
+                const [backShadow, flap, castShadow] = fold.children;
+                const maxFlap = Math.min(180, width * .32);
+                paint = eased => {
+                    const clamped = Math.max(0, Math.min(1, eased));
+                    const x = width * (direction > 0 ? 1 - clamped : clamped);
+                    const shift = x - width;
+                    mask.style.transform = `translate3d(${shift.toFixed(2)}px,0,0)`;
+                    snapshot.leaf.style.transform = `translate3d(${(-shift).toFixed(2)}px,0,0)`;
+                    const arch = Math.sin(Math.PI * clamped);
+                    fold.style.opacity = clamped <= .002 || clamped >= .998 ? '0' : '1';
+                    fold.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+                    const flapWidth = Math.max(2, Math.min(width - x, maxFlap * Math.pow(arch, .75)));
+                    flap.style.transform = `scaleX(${(flapWidth / 100).toFixed(4)})`;
+                    backShadow.style.transform = `translate3d(${(-flapWidth).toFixed(2)}px,0,0)`;
+                    const shade = Math.min(1, arch * 1.35).toFixed(3);
+                    backShadow.style.opacity = shade;
+                    castShadow.style.opacity = shade;
+                };
             }
-            let snapshot = before;
-            if (direction < 0) {
-                const after = paperSnapshot();
-                if (after) {
-                    after.layer.prepend(before.leaf);
-                    before.layer.remove();
-                    snapshot = after;
-                }
-            }
-            const width = snapshot.layer.getBoundingClientRect().width;
-            const mask = document.createElement('div'); mask.className = 'nr-curl-mask';
-            snapshot.leaf.before(mask); mask.append(snapshot.leaf);
-            const fold = document.createElement('div'); fold.className = 'nr-curl-fold';
-            fold.innerHTML = '<div class="nr-curl-back-shadow"></div><div class="nr-curl-flap"></div><div class="nr-curl-shadow"></div>';
-            snapshot.layer.append(fold);
-            const [backShadow, flap, castShadow] = fold.children;
             let request = 0;
             const current = { ...snapshot, animation: { cancel: () => cancelAnimationFrame(request) } };
             turning = current;
             const started = performance.now();
-            const maxFlap = Math.min(180, width * .32);
-            function paint(eased) {
-                const clamped = Math.max(0, Math.min(1, eased));
-                const x = width * (direction > 0 ? 1 - clamped : clamped);
-                const shift = x - width;
-                mask.style.transform = `translate3d(${shift.toFixed(2)}px,0,0)`;
-                snapshot.leaf.style.transform = `translate3d(${(-shift).toFixed(2)}px,0,0)`;
-                const arch = Math.sin(Math.PI * clamped);
-                fold.style.opacity = clamped <= .002 || clamped >= .998 ? '0' : '1';
-                fold.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
-                const flapWidth = Math.max(2, Math.min(width - x, maxFlap * Math.pow(arch, .75)));
-                flap.style.transform = `scaleX(${(flapWidth / 100).toFixed(4)})`;
-                backShadow.style.transform = `translate3d(${(-flapWidth).toFixed(2)}px,0,0)`;
-                const shade = Math.min(1, arch * 1.35).toFixed(3);
-                backShadow.style.opacity = shade;
-                castShadow.style.opacity = shade;
-            }
+            const totalDuration = mode === 'curl' ? 310 : 270;
             function render(now) {
-                const t = Math.min(1, (now - started) / 310);
+                const t = Math.min(1, (now - started) / totalDuration);
                 paint(1 - Math.pow(1 - t, 3.2));
                 if (t < 1) request = requestAnimationFrame(render);
                 else { current.layer.remove(); if (turning === current) turning = null; }
@@ -515,7 +544,7 @@
                 current.dragTo = paint;
                 current.finish = (from, commit) => {
                     const targetVal = commit ? 1 : 0;
-                    const duration = Math.max(120, Math.round(130 + 140 * Math.abs(targetVal - from)));
+                    const duration = Math.max(110, Math.round(120 + 140 * Math.abs(targetVal - from)));
                     const begin = performance.now();
                     const animate = now => {
                         const t = Math.min(1, (now - begin) / duration);
@@ -535,28 +564,46 @@
             } else render(started);
         }
         let drag = null, suppressTapUntil = 0;
+        for (const type of ['touchstart', 'touchend']) {
+            chat.addEventListener(type, event => {
+                if (enabled && !active?.classList.contains('nr-tools')
+                    && !event.target.closest('button,a,input,textarea,select,summary')) {
+                    event.stopPropagation();
+                }
+            }, { passive: true });
+        }
+        chat.addEventListener('touchmove', event => {
+            if (!enabled || active?.classList.contains('nr-tools')) return;
+            event.stopPropagation();
+            if (drag?.direction && event.cancelable) event.preventDefault();
+        }, { passive: false });
         chat.addEventListener('pointerdown', event => {
-            if (!enabled || turning || !event.isPrimary || event.button !== 0 || body.dataset.nrFlip !== 'curl'
+            if (!enabled || turning || !event.isPrimary
+                || (event.pointerType === 'mouse' && event.button !== 0)
+                || active?.classList.contains('nr-tools')
                 || body.classList.contains('nr-top-open') || body.classList.contains('nr-bottom-open')
-                || matchMedia('(prefers-reduced-motion: reduce)').matches
                 || event.target.closest('button,a,input,textarea,select,summary,iframe,[contenteditable="true"]')) return;
             const rect = chat.getBoundingClientRect();
             if (!rect.width || !rect.height) return;
             const now = performance.now();
-            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastTime: now, velocity: 0, width: Math.max(220, rect.width * .88), value: 0 };
+            const reduce = (body.dataset.nrFlip || 'curl') === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastTime: now, velocity: 0, width: Math.max(200, rect.width * .82), value: 0, reduce };
         });
         chat.addEventListener('pointermove', event => {
             if (!drag || drag.id !== event.pointerId) return;
             const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
             if (!drag.direction) {
-                if (Math.abs(event.clientY - drag.y) > 14 && Math.abs(dx) < 12) { drag = null; return; }
-                if (Math.abs(dx) < 10) return;
+                if (Math.abs(dy) > Math.abs(dx) * 1.8 && Math.abs(dy) > 22) { drag = null; return; }
+                if (Math.abs(dx) < 8) return;
                 drag.direction = dx < 0 ? 1 : -1;
                 window.getSelection()?.removeAllRanges();
                 body.classList.add('nr-curling');
-                turn(drag.direction, true);
-                if (!turning?.dragTo) { body.classList.remove('nr-curling'); drag = null; return; }
-                chat.setPointerCapture(event.pointerId);
+                if (!drag.reduce) {
+                    turn(drag.direction, true);
+                    if (!turning?.dragTo) { body.classList.remove('nr-curling'); drag = null; return; }
+                }
+                try { chat.setPointerCapture(event.pointerId); } catch {}
             }
             const now = performance.now();
             const dt = now - drag.lastTime;
@@ -567,15 +614,22 @@
             }
             drag.value = Math.max(0, Math.min(1, -dx * drag.direction / drag.width));
             turning?.dragTo?.(drag.value);
-            event.preventDefault();
+            if (event.cancelable) event.preventDefault();
         });
         function finishDrag(event) {
             if (!drag || drag.id !== event.pointerId) return;
             if (drag.direction) {
                 suppressTapUntil = performance.now() + 80;
-                const flick = performance.now() - drag.lastTime < 80 && drag.velocity >= .45 && drag.value >= .06;
-                const commit = event.type === 'pointerup' && (drag.value >= .28 || flick);
-                turning?.finish?.(drag.value, commit);
+                const flick = performance.now() - drag.lastTime < 90 && drag.velocity >= .3 && drag.value >= .04;
+                const commit = event.type === 'pointerup' && (drag.value >= .18 || flick);
+                if (drag.reduce) {
+                    body.classList.remove('nr-curling');
+                    if (commit) turn(drag.direction, false);
+                } else {
+                    turning?.finish?.(drag.value, commit);
+                }
+            } else {
+                body.classList.remove('nr-curling');
             }
             drag = null;
         }

@@ -570,8 +570,40 @@ body.nr-reading #chat .mes_text table.nr-page-block,
 body.nr-reading .nr-chat-clone .mes_text table.nr-page-block { display: table !important; width: 100% !important; table-layout: fixed; }
 body.nr-reading #chat .mes_text .nr-page-block p,
 body.nr-reading .nr-chat-clone .mes_text .nr-page-block p { break-inside: auto !important; }
-body.nr-reading #chat .nr-viewport { touch-action: pan-y; }
+body.nr-reading #chat,
+body.nr-reading #chat .nr-viewport { touch-action: none !important; }
+body.nr-reading #chat:has(.nr-tools),
+body.nr-reading #chat .nr-tools,
+body.nr-reading #chat .nr-tools .nr-viewport { touch-action: pan-y !important; }
 body.nr-reading.nr-curling #chat { user-select: none !important; -webkit-user-select: none !important; }
+.nr-turn-layer > .nr-paper-leaf { position: absolute; inset: 0; }
+.nr-paper-leaf.nr-cover-leaf { box-shadow: 6px 0 24px rgba(0, 0, 0, .14); }
+#nr-directory h2 small { margin-left: 8px; font-size: 13px; font-weight: 400; color: #786b5b; }
+#nr-extension-container {
+    display: block !important;
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box !important;
+    margin: 4px 0 !important;
+}
+#nr-extension-button {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    box-sizing: border-box !important;
+    padding: 6px 12px !important;
+}
+#nr-wand-settings {
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+}
 
 /* Header is a normal-flow row inside the reading measure, controlled by topSpace; full-page clone mirrors #chat. */
 #nr-reading-header { display: none; }

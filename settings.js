@@ -261,9 +261,15 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             settings.backgroundEnabled = remaining.length > 0; save(); applyBackground();
         });
     });
+    const settingsContainer = document.createElement('div');
+    settingsContainer.id = 'nr-extension-container';
     const settingsEntry = document.createElement('button');
-    settingsEntry.type = 'button'; settingsEntry.textContent = '小说阅读设置';
-    settingsEntry.className = 'menu_button'; settingsEntry.addEventListener('click', open);
+    settingsEntry.id = 'nr-extension-button';
+    settingsEntry.type = 'button';
+    settingsEntry.className = 'menu_button';
+    settingsEntry.innerHTML = '<span class="fa-solid fa-book-open" aria-hidden="true"></span><span>小说阅读设置</span>';
+    settingsEntry.addEventListener('click', open);
+    settingsContainer.append(settingsEntry);
     const wandEntry = document.createElement('div');
     wandEntry.id = 'nr-wand-settings';
     wandEntry.setAttribute('role', 'button');
@@ -278,7 +284,7 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
     });
     const mount = () => {
         const target = document.querySelector('#extensions_settings');
-        if (target && !settingsEntry.isConnected) target.append(settingsEntry);
+        if (target && !settingsContainer.isConnected) target.append(settingsContainer);
         const menu = document.querySelector('#extensionsMenu');
         if (menu && !wandEntry.isConnected) menu.append(wandEntry);
     };
