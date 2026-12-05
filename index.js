@@ -2,7 +2,7 @@
     'use strict';
     const boot = () => {
         const chat = document.querySelector('#chat');
-        if (!chat || document.querySelector('#nr-toggle')) return;
+        if (!chat || document.querySelector('#nr-footer')) return;
         let enabled = false, active = null, page = 0, frame = 0;
         let turning = null;
         let activeIndex = 0;
@@ -58,7 +58,14 @@
             el.className = 'nr-ui'; el.addEventListener('click', action);
             parent.append(el); return el;
         }
-        const toggle = button('nr-toggle', '阅读模式', () => setEnabled(!enabled), document.querySelector('#sheld') || chat.parentElement);
+        const nativePanel = document.querySelector('#sheld');
+        function measureNativePanel() {
+            if (enabled || !nativePanel) return;
+            const rect = nativePanel.getBoundingClientRect();
+            if (!rect.width) return;
+            body.style.setProperty('--nr-native-width-ratio', String(rect.width / window.innerWidth));
+            body.style.setProperty('--nr-native-left-ratio', String(rect.left / window.innerWidth));
+        }
         const top = button('nr-top', '⌄', () => bar('top'));
         top.setAttribute('aria-label', '展开或收起顶部栏');
         const bottom = button('nr-bottom', '写下后续 · ⌃', () => bar('bottom'));
@@ -94,10 +101,9 @@
         }
         function setEnabled(value) {
             cancelTurn();
+            if (value) measureNativePanel();
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
-            toggle.textContent = value ? '退出阅读' : '阅读模式';
-            toggle.setAttribute('aria-pressed', String(value));
             if (value) sync();
             else {
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
@@ -278,6 +284,7 @@
             else { active.classList.add('nr-active'); layout(); }
         }
         const schedule = () => { if (enabled && !frame) frame = requestAnimationFrame(sync); };
+        if (nativePanel) new ResizeObserver(measureNativePanel).observe(nativePanel);
         const context = window.SillyTavern?.getContext?.();
         for (const name of ['MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'CHAT_CHANGED']) {
             const event = context?.eventTypes?.[name];

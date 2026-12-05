@@ -46,8 +46,8 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         <button type="button" data-action="load-font">使用链接字体</button>
         <label>从本地导入字体<input type="file" name="font" accept=".woff2,.woff,.ttf,.otf"></label>
         <button type="button" data-action="clear-font">恢复默认字体</button>
-        <label class="nr-hide-entry"><input type="checkbox" name="hideEntry">隐藏聊天面板上的阅读入口</label>
-        <p class="nr-settings-help">点击输入栏的魔法棒，在菜单中选择「阅读设置」。阅读时先点书页底部唤出输入栏。入口隐藏后，也可长按聊天正文 0.7 秒，或按 Alt+R 打开设置。</p>
+
+        <p class="nr-settings-help">点击输入栏的魔法棒，在菜单中选择「阅读设置」。阅读时先点书页底部唤出输入栏。进入与退出阅读均在本面板操作。</p>
         <p class="nr-settings-status" role="status" aria-live="polite"></p>
         <button type="button" data-action="reading" class="nr-settings-primary">退出阅读</button>`;
     document.body.append(dialog);
@@ -91,12 +91,12 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         if (dialog.open) return;
         field('paper').value = settings.paper;
         field('ink').value = settings.ink;
-        field('hideEntry').checked = settings.hideEntry;
+
         field('fontUrl').value = settings.fontUrl;
         dialog.querySelector('[data-action="reading"]').textContent = isReading() ? '退出阅读' : '进入阅读';
         dialog.showModal();
     }
-    for (const name of ['paper', 'ink', 'hideEntry']) {
+    for (const name of ['paper', 'ink']) {
         field(name).addEventListener('input', () => {
             settings[name] = name === 'hideEntry' ? field(name).checked : field(name).value;
             save(); apply();
@@ -252,3 +252,4 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
     } catch (error) { status(`已使用默认素材：${error.message}`); }
     return { open };
 }
+
