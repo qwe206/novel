@@ -249,14 +249,26 @@
             (which === 'top' ? top : bottom).setAttribute('aria-expanded', String(open));
             schedule();
         }
+        let composerHome = null, composerHost = null;
+        function mountComposer() {
+            const host = document.querySelector('#form_sheld');
+            if (!host || host.parentElement === body) return;
+            composerHome = document.createComment('novel-reader composer home');
+            host.before(composerHome); composerHost = host; body.append(host);
+        }
+        function restoreComposer() {
+            if (composerHome?.isConnected && composerHost) composerHome.replaceWith(composerHost);
+            composerHome = null; composerHost = null;
+        }
         function setEnabled(value) {
             cancelTurn();
             if (value) measureNativePanel();
             enabled = value; body.classList.toggle('nr-reading', value);
             body.classList.remove('nr-top-open', 'nr-bottom-open');
             if (!value && info.open) info.close();
-            if (value) sync();
+            if (value) { mountComposer(); sync(); }
             else {
+                restoreComposer();
                 chat.querySelectorAll('.nr-active,.nr-tools').forEach(el => el.classList.remove('nr-active', 'nr-tools'));
                 chat.querySelectorAll('.nr-viewport').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
                 chat.querySelectorAll('.nr-versions').forEach(row => row.remove());
@@ -291,9 +303,9 @@
             chat.style.setProperty('--nr-header-start', `${headerTop}px`);
             const panelLeft = innerWidth * Number(body.style.getPropertyValue('--nr-native-left-ratio') || 0);
             const panelWidth = innerWidth * Number(body.style.getPropertyValue('--nr-native-width-ratio') || 1);
-            const composer = body.classList.contains('nr-bottom-open') ? document.querySelector('#send_form') : null;
-            const footerHeight = body.classList.contains('nr-bottom-open') ? footer.getBoundingClientRect().height : 0;
-            const bottomEdge = composer ? Math.min(viewTop + viewHeight, composer.getBoundingClientRect().top - footerHeight - 12) : viewTop + viewHeight - 16;
+            // Never position the toggle from a hidden composer's zero-sized rectangle.
+            const bottomEdge = viewTop + viewHeight - 16;
+            body.style.setProperty('--nr-visible-bottom', `${Math.max(0, innerHeight - viewTop - viewHeight)}px`);
             bottom.style.setProperty('top', `${Math.max(viewTop + 48, bottomEdge - 44)}px`, 'important');
             bottom.style.setProperty('bottom', 'auto', 'important');
             bottom.style.setProperty('left', `${Math.max(8, Math.min(innerWidth - 60, panelLeft + panelWidth / 2 - 26))}px`, 'important');
@@ -493,6 +505,7 @@
         function sync() {
             frame = 0;
             if (!enabled) return;
+            if (!readingHeader.isConnected || readingHeader.parentElement !== chat) chat.prepend(readingHeader);
             const list = messages();
             for (const mes of list) {
                 syncVersions(mes);

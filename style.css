@@ -583,3 +583,10 @@ body.nr-reading #chat #nr-reading-header #nr-chapter-heading { position: static 
 #nr-header-info svg { width: 22px; height: 22px; fill: currentColor; }
 body.nr-reading #nr-bottom { visibility: visible !important; opacity: 1 !important; z-index: 2147483000 !important; min-height: 44px !important; transform: none !important; pointer-events: auto !important; }
 body.nr-reading #nr-bottom svg { display: block !important; visibility: visible !important; width: 18px !important; height: 18px !important; }
+
+/* Keep the native composer outside theme clipping/stacking ancestors while reading. */
+body.nr-reading.nr-bottom-open > #form_sheld { display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; top: auto !important; bottom: calc(var(--nr-visible-bottom, 0px) + 64px) !important; left: calc(100vw * var(--nr-native-left-ratio, 0)) !important; right: auto !important; width: min(100vw, calc(100vw * var(--nr-native-width-ratio, 1))) !important; min-height: 0 !important; height: auto !important; z-index: 2147482000 !important; pointer-events: auto !important; transform: none !important; }
+body.nr-reading.nr-bottom-open > #form_sheld #send_form { display: flex !important; position: relative !important; inset: auto !important; width: 100% !important; height: auto !important; min-height: 44px !important; max-height: 40dvh !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; }
+body.nr-reading #nr-footer { bottom: calc(var(--nr-visible-bottom, 0px) + var(--nr-composer-height, 0px) + 72px) !important; z-index: 2147482001; }
+body.nr-reading #chat > #nr-reading-header { flex-shrink: 0 !important; min-height: 44px !important; opacity: 1 !important; }
+body.nr-reading #chat #nr-reading-header #nr-chapter-heading, body.nr-reading #nr-header-info { display: block !important; visibility: visible !important; }
