@@ -40,7 +40,9 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         <div class="nr-color-fields"><label>纸张颜色<input type="color" name="paper"></label><label>文字颜色<input type="color" name="ink"></label></div>
         <fieldset class="nr-setting-group"><legend>翻页方式</legend><div class="nr-flip-list">${[['curl','仿真'],['cover','覆盖'],['slide','平移'],['vertical','上下'],['none','无动画']].map(([mode,label]) => `<button type="button" data-flip="${mode}" aria-pressed="false">${label}</button>`).join('')}</div></fieldset>
         <details class="nr-spacing"><summary>间距与排版</summary>${SPACING.map(([name,label,min,max,step,unit]) => `<label>${label}<span class="nr-range-row"><input type="range" name="${name}" min="${min}" max="${max}" step="${step}"><output data-value="${name}"></output></span></label>`).join('')}<button type="button" data-action="reset-spacing">恢复默认排版</button></details>
-        <label>背景图片<input type="file" name="background" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+        <fieldset class="nr-setting-group"><legend>背景预览</legend><div class="nr-background-list">${PALETTES.map(([name, paper, ink], index) => `<button type="button" data-palette="${index}" class="nr-background-thumb" style="--swatch-paper:${paper};--swatch-ink:${ink}" aria-pressed="false"><span aria-hidden="true">静读时光<br>一页一故事</span><small>${name}</small></button>`).join('')}<button type="button" data-action="custom-background" class="nr-background-thumb" id="nr-custom-background"><small>自定义图片</small></button></div></fieldset>
+        <input type="file" name="background" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+        <button type="button" data-action="import-background">导入背景图片</button>
         <button type="button" data-action="clear-background">移除背景图片</button>
 
         <p class="nr-settings-help">点击输入栏的魔法棒，在菜单中选择「阅读设置」。阅读时先点书页底部唤出输入栏。进入与退出阅读均在本面板操作。</p>
@@ -116,6 +118,7 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
         backgroundUrl = url;
         document.body.style.setProperty('--nr-background-image', `url("${url}")`);
+        dialog.querySelector('#nr-custom-background').style.backgroundImage = `url("${url}")`;
     }
     async function run(action) {
         status('正在处理…');
@@ -127,6 +130,7 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         if (!file) return;
         if (file.size > 15 * 1024 * 1024) throw new Error('请选择 15MB 以内的图片');
         await setBackground(file); await asset('put', 'background', file);
+        settings.backgroundEnabled = true; save();
     }));
     dialog.addEventListener('click', event => {
         const preset = event.target.closest('[data-palette],[data-flip],[data-size]');
@@ -134,12 +138,21 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             if (preset.dataset.palette !== undefined) {
                 const [, paper, ink] = PALETTES[Number(preset.dataset.palette)];
                 settings.paper = paper; settings.ink = ink;
+                document.body.style.removeProperty('--nr-background-image');
+                settings.backgroundEnabled = false;
                 field('paper').value = paper; field('ink').value = ink;
             } else if (preset.dataset.flip) settings.flipMode = preset.dataset.flip;
             else settings.fontSize = Math.min(36, Math.max(12, settings.fontSize + Number(preset.dataset.size)));
             save(); apply();
         }
         const action = event.target.closest('[data-action]')?.dataset.action;
+        if (action === 'import-background') { field('background').value = ''; field('background').click(); }
+        if (action === 'custom-background') {
+            if (backgroundUrl) {
+                document.body.style.setProperty('--nr-background-image', `url("${backgroundUrl}")`);
+                settings.backgroundEnabled = true; save();
+            } else field('background').click();
+        }
         if (action === 'reset-spacing') {
             for (const [name] of SPACING) settings[name] = DEFAULTS[name];
             save(); apply();
@@ -150,6 +163,8 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             document.body.style.removeProperty('--nr-background-image');
             if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
             backgroundUrl = null; field('background').value = '';
+            dialog.querySelector('#nr-custom-background').style.backgroundImage = '';
+            settings.backgroundEnabled = false; save();
             await asset('delete', 'background');
         });
     });
@@ -215,7 +230,10 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             request.onerror = () => reject(request.error);
         });
         const background = await asset('get', 'background');
-        if (background) await setBackground(background);
+        if (background) {
+            await setBackground(background);
+            if (settings.backgroundEnabled === false) document.body.style.removeProperty('--nr-background-image');
+        }
         await asset('delete', 'font');
     } catch (error) { status(`已使用默认素材：${error.message}`); }
     return { open };

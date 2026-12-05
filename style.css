@@ -444,3 +444,10 @@ body.nr-reading #chat .mes.nr-active > .nr-tools-toggle:focus-visible { outline:
 #nr-settings .nr-settings-status:empty { display: none; }
 @media(max-width:600px) { #nr-settings { padding: 20px; border-radius: 12px; } #nr-settings .nr-palette-list { gap: 6px; } }
 
+#nr-settings .nr-palette-list button[aria-pressed=true] { box-shadow: none; outline: 1px solid #8a7b66; outline-offset: 3px; }
+#nr-settings input[hidden] { display: none !important; }
+#nr-settings .nr-background-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+#nr-settings .nr-background-thumb { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 88px; padding: 10px; background: var(--swatch-paper,#e9e2d7) center/cover no-repeat; color: var(--swatch-ink,#39362f); text-align: left; border-radius: 8px; }
+#nr-settings .nr-background-thumb span { font: 11px/1.8 serif; opacity: .65; }
+#nr-settings .nr-background-thumb small { align-self: flex-start; padding: 1px 5px; border-radius: 3px; background: #f5f0e7de; color: #39362f; font-size: 11px; }
+#nr-settings .nr-background-thumb[aria-pressed=true] { outline: 1px solid #8a7b66; outline-offset: 2px; }
