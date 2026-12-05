@@ -7,7 +7,7 @@ body.nr-reading { --nr-paper: #f3eddf; --nr-ink: #39362f; }
 .nr-reading #chat .mes.nr-active { display: block !important; position: relative; width: 100%; max-width: 780px; margin: 0 auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--nr-ink) !important; }
 .nr-reading #chat .mes_block { width: 100%; padding: 0 !important; margin: 0 !important; }
 .nr-reading .nr-viewport { height: calc(100dvh - 160px); overflow: hidden; width: 100%; }
-.nr-reading #chat .mes_text { height: 100%; column-width: var(--nr-width, 650px); column-gap: 40px; column-fill: auto; width: 100%; padding: 0 !important; margin: 0 !important; font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif !important; font-size: clamp(18px, 1.6vw, 22px) !important; line-height: 1.95 !important; letter-spacing: .035em; color: var(--nr-ink) !important; text-shadow: none !important; overflow-wrap: anywhere; }
+.nr-reading #chat .mes_text { height: 100%; column-width: var(--nr-width, 650px); column-gap: 40px; column-fill: auto; width: 100%; padding: 0 !important; margin: 0 !important;  font-size: clamp(18px, 1.6vw, 22px) !important; line-height: 1.95 !important; letter-spacing: .035em; color: var(--nr-ink) !important; text-shadow: none !important; overflow-wrap: anywhere; }
 .nr-reading #chat .mes_text p { margin: 0 0 1em; }
 .nr-reading #chat .mes_text img { max-width: 100%; max-height: 55dvh; object-fit: contain; }
 .nr-reading #chat .mes_text pre { white-space: pre-wrap; }
@@ -202,7 +202,7 @@ body.nr-reading.nr-bottom-open #nr-toggle {
 body.nr-reading #chat { padding-left: 24px !important; padding-right: 24px !important; }
 body.nr-reading #chat .mes.nr-active { max-width: none !important; }
 body.nr-reading #chat .mes_text {
-    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif !important;
+    
     font-size: 17px !important;
     line-height: 1.9 !important;
     letter-spacing: .02em !important;
@@ -235,7 +235,7 @@ body.nr-reading #nr-chapter-heading {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    
     font-size: 12.5px;
     letter-spacing: .05em;
     color: var(--nr-ink);
@@ -311,8 +311,7 @@ body.nr-reading #nr-chapter-heading {
 
 /* Personal reading appearance and accessible settings dialog. */
 body.nr-reading #chat { background: var(--nr-paper) var(--nr-background-image, none) center / cover no-repeat !important; }
-body.nr-reading #chat .mes_text,
-body.nr-reading #nr-chapter-heading { font-family: var(--nr-font, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif) !important; }
+
 body.nr-reading #chat .mes_text { color: var(--nr-ink) !important; }
 body.nr-reading .nr-paper-leaf { background: var(--nr-paper) var(--nr-background-image, none) center / cover no-repeat; }
 body.nr-reading #nr-footer, body.nr-reading #nr-toggle, body.nr-reading #nr-appearance { color: var(--nr-ink); background-color: var(--nr-paper); }

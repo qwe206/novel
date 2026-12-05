@@ -1,6 +1,6 @@
 const KEY = 'novel-reader-appearance-v1';
 const DEFAULTS = {
-    paper: '#f3eddf', ink: '#39362f', hideEntry: false, fontUrl: '',
+    paper: '#f3eddf', ink: '#39362f', hideEntry: false,
     fontSize: 18, lineHeight: 1.9, paragraphGap: .95,
     sideSpace: 28, topSpace: 24, bottomSpace: 24, flipMode: 'curl',
 };
@@ -26,10 +26,10 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             ? Math.min(max, Math.max(min, Number(settings[name]))) : DEFAULTS[name];
     }
     if (!['curl', 'cover', 'slide', 'vertical', 'none'].includes(settings.flipMode)) settings.flipMode = 'curl';
+    delete settings.fontUrl;
+    document.body.style.removeProperty('--nr-font');
     let database;
-    let fontFace;
     let backgroundUrl;
-    let fontRevision = 0;
     const dialog = document.createElement('dialog');
     dialog.id = 'nr-settings';
     dialog.setAttribute('aria-labelledby', 'nr-settings-title');
@@ -42,10 +42,6 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         <details class="nr-spacing"><summary>间距与排版</summary>${SPACING.map(([name,label,min,max,step,unit]) => `<label>${label}<span class="nr-range-row"><input type="range" name="${name}" min="${min}" max="${max}" step="${step}"><output data-value="${name}"></output></span></label>`).join('')}<button type="button" data-action="reset-spacing">恢复默认排版</button></details>
         <label>背景图片<input type="file" name="background" accept="image/png,image/jpeg,image/webp,image/avif"></label>
         <button type="button" data-action="clear-background">移除背景图片</button>
-        <label>字体文件链接<input type="url" name="fontUrl" placeholder="https://…/font.woff2"></label>
-        <button type="button" data-action="load-font">使用链接字体</button>
-        <label>从本地导入字体<input type="file" name="font" accept=".woff2,.woff,.ttf,.otf"></label>
-        <button type="button" data-action="clear-font">恢复默认字体</button>
 
         <p class="nr-settings-help">点击输入栏的魔法棒，在菜单中选择「阅读设置」。阅读时先点书页底部唤出输入栏。进入与退出阅读均在本面板操作。</p>
         <p class="nr-settings-status" role="status" aria-live="polite"></p>
@@ -92,7 +88,6 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         field('paper').value = settings.paper;
         field('ink').value = settings.ink;
 
-        field('fontUrl').value = settings.fontUrl;
         dialog.querySelector('[data-action="reading"]').textContent = isReading() ? '退出阅读' : '进入阅读';
         dialog.showModal();
     }
@@ -113,16 +108,6 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
             tx.onabort = () => reject(tx.error || new Error('保存中断'));
         });
     }
-    async function loadFont(source) {
-        const revision = ++fontRevision;
-        const loaded = await new FontFace('NovelReaderCustom', source).load();
-        if (revision !== fontRevision) return false;
-        if (fontFace) document.fonts.delete(fontFace);
-        fontFace = loaded;
-        document.fonts.add(loaded);
-        document.body.style.setProperty('--nr-font', '"NovelReaderCustom", serif');
-        refresh(); return true;
-    }
     async function setBackground(blob) {
         const url = URL.createObjectURL(blob);
         const probe = new Image();
@@ -137,14 +122,6 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         try { await action(); status('已应用并保存到当前浏览器。'); }
         catch (error) { status(`未能完成：${error.message || '请检查文件或链接。字体链接需允许跨域访问。'}`); }
     }
-    field('font').addEventListener('change', () => run(async () => {
-        const file = field('font').files[0];
-        if (!file) return;
-        if (file.size > 30 * 1024 * 1024) throw new Error('请选择 30MB 以内的字体文件');
-        if (!await loadFont(await file.arrayBuffer())) return;
-        await asset('put', 'font', file);
-        settings.fontUrl = ''; field('fontUrl').value = ''; save();
-    }));
     field('background').addEventListener('change', () => run(async () => {
         const file = field('background').files[0];
         if (!file) return;
@@ -169,19 +146,6 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         }
         if (action === 'close') dialog.close();
         if (action === 'reading') { dialog.close(); setReading(!isReading()); }
-        if (action === 'load-font') run(async () => {
-            const url = new URL(field('fontUrl').value.trim());
-            if (!['https:', 'http:'].includes(url.protocol)) throw new Error('请输入 HTTP 或 HTTPS 字体文件链接');
-            if (!await loadFont(`url(${JSON.stringify(url.href)})`)) return;
-            await asset('delete', 'font'); settings.fontUrl = url.href; save();
-        });
-        if (action === 'clear-font') run(async () => {
-            ++fontRevision;
-            if (fontFace) document.fonts.delete(fontFace);
-            fontFace = null; document.body.style.removeProperty('--nr-font');
-            settings.fontUrl = ''; field('fontUrl').value = ''; field('font').value = '';
-            save(); refresh(); await asset('delete', 'font');
-        });
         if (action === 'clear-background') run(async () => {
             document.body.style.removeProperty('--nr-background-image');
             if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
@@ -252,9 +216,7 @@ export async function initializeSettings({ refresh, setReading, isReading, chat 
         });
         const background = await asset('get', 'background');
         if (background) await setBackground(background);
-        const font = await asset('get', 'font');
-        if (font) await loadFont(await font.arrayBuffer());
-        else if (settings.fontUrl) await loadFont(`url(${JSON.stringify(settings.fontUrl)})`);
+        await asset('delete', 'font');
     } catch (error) { status(`已使用默认素材：${error.message}`); }
     return { open };
 }
